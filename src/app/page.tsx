@@ -19,6 +19,14 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Contrast,
+  Sparkles,
+  Factory,
+  TrendingDown,
+  FlaskConical,
+  Database,
+  FileDown,
+  X,
+  Command as CommandIcon,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
@@ -34,6 +42,7 @@ import { useAppStore } from "@/store/use-app-store";
 import { useToast } from "@/hooks/use-toast";
 import { LANGUAGES, type Language } from "@/lib/i18n/translations";
 import type { HistoryEntry } from "@/lib/textile/formulas";
+import type { AssistantAction } from "@/components/textile/ai-assistant-panel";
 
 // Lazy-load calculators & views for faster initial paint
 const AnalyticsDashboard = dynamic(
@@ -68,6 +77,30 @@ const HistoryPanel = dynamic(
   () => import("@/components/textile/history-panel").then((m) => m.HistoryPanel),
   { loading: () => <ViewSkeleton /> }
 );
+// V3 views
+const OptimizationView = dynamic(
+  () => import("@/components/textile/optimization-view").then((m) => m.OptimizationView),
+  { loading: () => <ViewSkeleton /> }
+);
+const SimulationView = dynamic(
+  () => import("@/components/textile/simulation-view").then((m) => m.SimulationView),
+  { loading: () => <ViewSkeleton /> }
+);
+const ProductionPlanner = dynamic(
+  () => import("@/components/textile/production-planner").then((m) => m.ProductionPlanner),
+  { loading: () => <ViewSkeleton /> }
+);
+const FabricDatabaseView = dynamic(
+  () => import("@/components/textile/fabric-database-view").then((m) => m.FabricDatabaseView),
+  { loading: () => <ViewSkeleton /> }
+);
+const ErpExportView = dynamic(
+  () => import("@/components/textile/erp-export-view").then((m) => m.ErpExportView),
+  { loading: () => <ViewSkeleton /> }
+);
+// AI assistant + command palette (NOT lazy — small, always-available)
+import { AiAssistantPanel } from "@/components/textile/ai-assistant-panel";
+import { CommandPalette } from "@/components/textile/command-palette";
 
 type View =
   | "overview"
@@ -76,8 +109,13 @@ type View =
   | "yarn"
   | "fabric-weight"
   | "cost"
+  | "production"
+  | "optimization"
+  | "simulation"
+  | "fabric-db"
   | "comparison"
-  | "history";
+  | "history"
+  | "erp-export";
 
 interface NavItem {
   id: View;
@@ -110,6 +148,8 @@ export default function Home() {
   const [mounted, setMounted] = React.useState(false);
   const [view, setView] = React.useState<View>("overview");
   const [mobileOpen, setMobileOpen] = React.useState(false);
+  const [assistantOpen, setAssistantOpen] = React.useState(false);
+  const [commandOpen, setCommandOpen] = React.useState(false);
 
   React.useEffect(() => setMounted(true), []);
 
@@ -120,15 +160,69 @@ export default function Home() {
     else root.classList.remove("hc");
   }, [highContrast]);
 
+  // Command palette keyboard shortcut (Ctrl+K / Cmd+K)
+  React.useEffect(() => {
+    const handler = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setCommandOpen((o) => !o);
+      }
+    };
+    window.addEventListener("keydown", handler);
+    return () => window.removeEventListener("keydown", handler);
+  }, []);
+
   const handleSave = (entry: Omit<HistoryEntry, "id" | "createdAt">) => {
     addEntry(entry);
   };
 
-  const navigate = (v: View) => {
-    setView(v);
+  const navigate = (v: string) => {
+    setView(v as View);
     setMobileOpen(false);
     if (typeof window !== "undefined") {
       document.getElementById("main-scroll")?.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  };
+
+  // Handle assistant suggested actions
+  const handleAssistantAction = (action: AssistantAction) => {
+    if (!action) return;
+    switch (action.type) {
+      case "navigate":
+        navigate((action.payload?.view as string) ?? "overview");
+        break;
+      case "run-consumption":
+        navigate("consumption");
+        break;
+      case "run-cost":
+        navigate("cost");
+        break;
+      case "run-gsm":
+        navigate("gsm");
+        break;
+      case "show-optimization":
+        navigate("optimization");
+        break;
+      default:
+        toast({ title: "Action", description: action.type });
+    }
+  };
+
+  // Handle command palette actions
+  const handleCommandAction = (action: string) => {
+    setCommandOpen(false);
+    switch (action) {
+      case "assistant":
+        setAssistantOpen((o) => !o);
+        break;
+      case "theme":
+        setTheme(theme === "dark" ? "light" : "dark");
+        break;
+      case "highContrast":
+        toggleHighContrast();
+        break;
+      default:
+        toast({ title: action });
     }
   };
 
@@ -141,7 +235,12 @@ export default function Home() {
   ];
   const toolItems: NavItem[] = [
     { id: "overview", label: t.nav.overview, icon: <LayoutDashboard className="size-4" /> },
+    { id: "production", label: t.nav.production, icon: <Factory className="size-4" /> },
+    { id: "optimization", label: t.nav.optimization, icon: <TrendingDown className="size-4" /> },
+    { id: "simulation", label: t.nav.simulation, icon: <FlaskConical className="size-4" /> },
+    { id: "fabric-db", label: t.nav.fabricDb, icon: <Database className="size-4" /> },
     { id: "comparison", label: t.nav.comparison, icon: <GitCompareArrows className="size-4" /> },
+    { id: "erp-export", label: t.common.erpExport, icon: <FileDown className="size-4" /> },
     { id: "history", label: t.nav.history, icon: <History className="size-4" /> },
   ];
 
@@ -149,13 +248,22 @@ export default function Home() {
   const bottomItems: NavItem[] = [
     { id: "overview", label: t.nav.overview, icon: <LayoutDashboard className="size-5" /> },
     { id: "gsm", label: t.nav.gsm, icon: <Scale className="size-5" /> },
-    { id: "consumption", label: t.nav.consumption, icon: <Scissors className="size-5" /> },
     { id: "cost", label: t.nav.cost, icon: <Coins className="size-5" /> },
+    { id: "optimization", label: "Optimize", icon: <TrendingDown className="size-5" /> },
     { id: "history", label: t.nav.history, icon: <History className="size-5" /> },
   ];
 
   return (
     <div className="flex h-screen flex-col overflow-hidden bg-background">
+      {/* Command palette */}
+      <CommandPalette
+        t={t}
+        open={commandOpen}
+        onOpenChange={setCommandOpen}
+        onNavigate={navigate}
+        onAction={handleCommandAction}
+      />
+
       {/* Header */}
       <header className="sticky top-0 z-40 flex h-14 items-center gap-2 border-b bg-background/80 px-3 backdrop-blur no-print sm:px-4">
         <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
@@ -196,11 +304,34 @@ export default function Home() {
 
         <div className="hidden md:block">
           <h1 className="text-sm font-semibold text-muted-foreground">
-            {view === "overview" ? t.nav.overview : t.nav[view as Exclude<View, "overview">]}
+            {view === "overview" ? t.nav.overview : t.nav[view as Exclude<View, "overview">] ?? t.common.erpExport}
           </h1>
         </div>
 
         <div className="ml-auto flex items-center gap-1">
+          {/* Command palette trigger */}
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => setCommandOpen(true)}
+            className="gap-1.5"
+            aria-label={t.common.commandPalette}
+          >
+            <CommandIcon className="size-4" />
+            <span className="hidden lg:inline text-xs text-muted-foreground">⌘K</span>
+          </Button>
+
+          {/* AI Assistant toggle */}
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => setAssistantOpen((o) => !o)}
+            aria-label={t.common.openAssistant}
+            className={cn(assistantOpen && "text-primary bg-primary/10")}
+          >
+            <Sparkles className="size-5" />
+          </Button>
+
           <Button
             variant="ghost"
             size="icon"
@@ -248,7 +379,7 @@ export default function Home() {
         </div>
       </header>
 
-      {/* Body */}
+      {/* Body: sidebar | main | assistant panel */}
       <div className="flex flex-1 min-h-0 overflow-hidden">
         <DesktopSidebar
           t={t}
@@ -260,7 +391,11 @@ export default function Home() {
           historyCount={history.length}
         />
 
-        <main id="main-scroll" className="flex-1 min-h-0 overflow-y-auto scroll-engineering pb-24 md:pb-0">
+        {/* Main content (resizes when assistant open) */}
+        <main
+          id="main-scroll"
+          className="flex-1 min-h-0 overflow-y-auto scroll-engineering pb-24 md:pb-0 transition-[margin] duration-200"
+        >
           <div className="mx-auto max-w-6xl p-4 sm:p-6 lg:p-8">
             <AnimatePresence mode="wait">
               <motion.div
@@ -271,20 +406,74 @@ export default function Home() {
                 transition={{ duration: 0.2 }}
               >
                 {view === "overview" && (
-                  <AnalyticsDashboard t={t} onNavigate={(v) => navigate(v as View)} />
+                  <AnalyticsDashboard t={t} onNavigate={navigate} />
                 )}
                 {view === "gsm" && <GsmCalculator t={t} onSave={handleSave} />}
                 {view === "consumption" && <ConsumptionCalculator t={t} onSave={handleSave} />}
                 {view === "yarn" && <YarnCountConverter t={t} onSave={handleSave} />}
                 {view === "fabric-weight" && <FabricWeightCalculator t={t} onSave={handleSave} />}
                 {view === "cost" && <CostCalculator t={t} onSave={handleSave} />}
+                {view === "production" && <ProductionPlanner t={t} />}
+                {view === "optimization" && <OptimizationView t={t} />}
+                {view === "simulation" && <SimulationView t={t} />}
+                {view === "fabric-db" && <FabricDatabaseView t={t} />}
                 {view === "comparison" && <ComparisonView t={t} />}
                 {view === "history" && <HistoryPanel t={t} />}
+                {view === "erp-export" && <ErpExportView t={t} />}
               </motion.div>
             </AnimatePresence>
           </div>
         </main>
+
+        {/* AI Assistant side panel (desktop) */}
+        <AnimatePresence>
+          {assistantOpen && (
+            <motion.aside
+              initial={{ width: 0, opacity: 0 }}
+              animate={{ width: 384, opacity: 1 }}
+              exit={{ width: 0, opacity: 0 }}
+              transition={{ duration: 0.25, ease: "easeOut" }}
+              className="hidden md:block shrink-0 border-l bg-sidebar/60 backdrop-blur overflow-hidden no-print"
+            >
+              <div className="relative h-full w-[384px]">
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="absolute right-2 top-2 z-10 size-7 text-muted-foreground hover:text-foreground"
+                  onClick={() => setAssistantOpen(false)}
+                  aria-label="Close"
+                >
+                  <X className="size-4" />
+                </Button>
+                <AiAssistantPanel
+                  t={t}
+                  onNavigate={navigate}
+                  onAction={handleAssistantAction}
+                  className="h-full"
+                />
+              </div>
+            </motion.aside>
+          )}
+        </AnimatePresence>
       </div>
+
+      {/* AI Assistant mobile sheet */}
+      <Sheet open={assistantOpen} onOpenChange={setAssistantOpen}>
+        <SheetContent side="bottom" className="h-[80vh] p-0 md:hidden" aria-label={t.assistant.title}>
+          <div className="relative h-full">
+            <Button
+              variant="ghost"
+              size="icon"
+              className="absolute right-2 top-2 z-10 size-7 text-muted-foreground hover:text-foreground"
+              onClick={() => setAssistantOpen(false)}
+              aria-label="Close"
+            >
+              <X className="size-4" />
+            </Button>
+            <AiAssistantPanel t={t} onNavigate={navigate} onAction={handleAssistantAction} className="h-full" />
+          </div>
+        </SheetContent>
+      </Sheet>
 
       {/* Sticky footer (desktop only) */}
       <footer className="mt-auto hidden border-t bg-background py-3 md:block no-print">
@@ -292,14 +481,14 @@ export default function Home() {
           <p className="flex items-center gap-1.5">
             <FactoryMark className="size-3.5 text-primary" />
             <span className="font-medium text-foreground">{t.appName}</span>
-            <span>· Industrial Textile ERP-lite · ISO 3801 · ASTM D1059</span>
+            <span>· AI-Powered Textile Manufacturing OS · ISO 3801 · ASTM D1059</span>
           </p>
-          <p>Real-time · Formula-verified · Offline-ready</p>
+          <p>Press ⌘K for commands · Real-time · Offline-ready</p>
         </div>
       </footer>
 
       {/* Mobile bottom navigation */}
-      <BottomNav items={bottomItems} view={view} onNavigate={navigate} />
+      <BottomNav items={bottomItems} view={view} onNavigate={(v) => navigate(v)} />
     </div>
   );
 }
@@ -318,7 +507,7 @@ function DesktopSidebar({
 }: {
   t: ReturnType<typeof useLanguage>["t"];
   view: View;
-  onNavigate: (v: View) => void;
+  onNavigate: (v: string) => void;
   calcItems: NavItem[];
   toolItems: NavItem[];
   collapsed: boolean;
@@ -351,8 +540,8 @@ function DesktopSidebar({
       <div className="border-t p-3">
         {!collapsed ? (
           <>
-            <p className="text-[11px] font-medium text-foreground">Textile Calc Pro v2.0</p>
-            <p className="text-[10px] text-muted-foreground">ISO 3801 · ASTM D1059</p>
+            <p className="text-[11px] font-medium text-foreground">Textile Calc Pro v3.0</p>
+            <p className="text-[10px] text-muted-foreground">AI Textile Intelligence OS</p>
           </>
         ) : (
           <div className="flex justify-center">
@@ -375,7 +564,7 @@ function NavGroup({
   label: string;
   items: NavItem[];
   view: View;
-  onNavigate: (v: View) => void;
+  onNavigate: (v: string) => void;
   collapsed: boolean;
   historyCount: number;
 }) {
@@ -445,7 +634,7 @@ function MobileNav({
 }: {
   t: ReturnType<typeof useLanguage>["t"];
   view: View;
-  onNavigate: (v: View) => void;
+  onNavigate: (v: string) => void;
   calcItems: NavItem[];
   toolItems: NavItem[];
   historyCount: number;
@@ -479,7 +668,7 @@ function BottomNav({
 }: {
   items: NavItem[];
   view: View;
-  onNavigate: (v: View) => void;
+  onNavigate: (v: string) => void;
 }) {
   return (
     <nav className="fixed inset-x-0 bottom-0 z-40 border-t bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80 md:hidden no-print">

@@ -1,0 +1,747 @@
+     1→/**
+     2→ * ============================================================================
+     3→ *  AI Logic Layer (V3)
+     4→ * ============================================================================
+     5→ *  The "brain" of the Mini ERP. Pure, framework-agnostic functions:
+     6→ *
+     7→ *   1. parseNaturalLanguage(query) → structured intent + suggested action
+     8→ *   2. optimizeCost(base) → scenarios A (current) / B (optimized) / C (premium)
+     9→ *   3. simulateWhatIf(base, changes) → cost / fabric / profit impact
+    10→ *   4. predictiveSuggestions(context) → engineering recommendations
+    11→ *
+    12→ *  Used by the AI Assistant panel (with LLM enhancement via API route)
+    13→ *  and by the Optimization / Simulation views directly.
+    14→ * ============================================================================
+    15→ */
+    16→
+    17→import {
+    18→  GARMENT_PRESETS,
+    19→  type GarmentType,
+    20→  type CostResult,
+    21→} from "./formulas";
+    22→import {
+    23→  FABRIC_DATABASE,
+    24→  recommendFabrics,
+    25→  type FabricEntry,
+    26→  type Season,
+    27→} from "./fabric-db";
+    28→
+    29→/* ================================================================== */
+    30→/* 1. Natural Language Intent Parser                                  */
+    31→/* ================================================================== */
+    32→
+    33→export type AssistantIntent =
+    34→  | "fabric-needed"        // "how much fabric for 10000 t-shirts"
+    35→  | "gsm-recommend"        // "what gsm for summer hoodie"
+    36→  | "cost-reduce"          // "reduce fabric cost by 8%"
+    37→  | "yarn-recommend"       // "which yarn for polo"
+    38→  | "fabric-recommend"     // "best fabric for winter jacket"
+    39→  | "profit-estimate"      // "profit for 5000 pieces at $2"
+    40→  | "general-question"     // fallback
+    41→  | "navigate";            // "open cost calculator"
+    42→
+    43→export interface ParsedIntent {
+    44→  intent: AssistantIntent;
+    45→  garmentType?: GarmentType;
+    46→  quantity?: number;
+    47→  targetReductionPercent?: number;
+    48→  season?: Season;
+    49→  budgetTier?: "economy" | "standard" | "premium";
+    50→  calculatorTarget?: string;
+    51→  reasoning: string;
+    52→  /** Suggested action the UI can execute automatically */
+    53→  suggestedAction?: {
+    54→    type: "navigate" | "run-consumption" | "run-cost" | "run-gsm" | "show-optimization";
+    55→    payload?: Record<string, unknown>;
+    56→  };
+    57→}
+    58→
+    59→const GARMENT_KEYWORDS: { type: GarmentType; words: string[] }[] = [
+    60→  { type: "tshirt", words: ["t-shirt", "tshirt", "tee", "t shirt"] },
+    61→  { type: "polo", words: ["polo"] },
+    62→  { type: "hoodie", words: ["hoodie", "sweatshirt", "hoody"] },
+    63→  { type: "pants", words: ["pant", "trouser", "jean", "short"] },
+    64→];
+    65→
+    66→const SEASON_KEYWORDS: { season: Season; words: string[] }[] = [
+    67→  { season: "summer", words: ["summer", "hot", "tropical"] },
+    68→  { season: "winter", words: ["winter", "cold", "warm"] },
+    69→];
+    70→
+    71→const BUDGET_KEYWORDS: { tier: "economy" | "standard" | "premium"; words: string[] }[] = [
+    72→  { tier: "economy", words: ["cheap", "economy", "budget", "low cost", "affordable"] },
+    73→  { tier: "premium", words: ["premium", "luxury", "high quality", "best quality"] },
+    74→];
+    75→
+    76→function detectGarment(text: string): GarmentType | undefined {
+    77→  const lower = text.toLowerCase();
+    78→  for (const g of GARMENT_KEYWORDS) {
+    79→    if (g.words.some((w) => lower.includes(w))) return g.type;
+    80→  }
+    81→  return undefined;
+    82→}
+    83→
+    84→function detectSeason(text: string): Season | undefined {
+    85→  const lower = text.toLowerCase();
+    86→  for (const s of SEASON_KEYWORDS) {
+    87→    if (s.words.some((w) => lower.includes(w))) return s.season;
+    88→  }
+    89→  return undefined;
+    90→}
+    91→
+    92→function detectBudget(text: string): "economy" | "standard" | "premium" | undefined {
+    93→  const lower = text.toLowerCase();
+    94→  for (const b of BUDGET_KEYWORDS) {
+    95→    if (b.words.some((w) => lower.includes(w))) return b.tier;
+    96→  }
+    97→  return undefined;
+    98→}
+    99→
+   100→function detectQuantity(text: string): number | undefined {
+   101→  // match "10,000" or "10000" or "10k"
+   102→  const cleaned = text.toLowerCase().replace(/,/g, "");
+   103→  const kMatch = cleaned.match(/(\d+(?:\.\d+)?)\s*k\b/);
+   104→  if (kMatch) return Math.round(parseFloat(kMatch[1]) * 1000);
+   105→  const numMatch = cleaned.match(/(\d{2,})/);
+   106→  if (numMatch) return parseInt(numMatch[1], 10);
+   107→  return undefined;
+   108→}
+   109→
+   110→function detectReduction(text: string): number | undefined {
+   111→  const m = text.toLowerCase().match(/(\d+(?:\.\d+)?)\s*%/);
+   112→  if (m) return parseFloat(m[1]);
+   113→  return undefined;
+   114→}
+   115→
+   116→export function parseNaturalLanguage(query: string): ParsedIntent {
+   117→  const lower = query.toLowerCase();
+   118→  const garment = detectGarment(query);
+   119→  const season = detectSeason(query);
+   120→  const budget = detectBudget(query);
+   121→  const quantity = detectQuantity(query);
+   122→  const reduction = detectReduction(query);
+   123→
+   124→  // Intent: reduce cost
+   125→  if (
+   126→    (lower.includes("reduce") || lower.includes("save") || lower.includes("cut") || lower.includes("lower")) &&
+   127→    (lower.includes("cost") || lower.includes("fabric") || lower.includes("price"))
+   128→  ) {
+   129→    return {
+   130→      intent: "cost-reduce",
+   131→      targetReductionPercent: reduction ?? 8,
+   132→      garmentType: garment,
+   133→      reasoning: `Detected cost-reduction goal of ${reduction ?? 8}%${garment ? ` for ${GARMENT_PRESETS[garment].label}` : ""}. Launching the optimization engine to generate A/B/C scenarios.`,
+   134→      suggestedAction: { type: "show-optimization", payload: { reductionPercent: reduction ?? 8 } },
+   135→    };
+   136→  }
+   137→
+   138→  // Intent: how much fabric
+   139→  if (
+   140→    (lower.includes("how much") || lower.includes("fabric needed") || lower.includes("fabric required")) &&
+   141→    (lower.includes("fabric") || lower.includes("material"))
+   142→  ) {
+   143→    return {
+   144→      intent: "fabric-needed",
+   145→      garmentType: garment,
+   146→      quantity,
+   147→      reasoning: `Fabric requirement query${garment ? ` for ${GARMENT_PRESETS[garment].label}` : ""}${quantity ? ` × ${quantity.toLocaleString()} pcs` : ""}. Routing to the consumption calculator${quantity ? ` with order quantity ${quantity.toLocaleString()}` : ""}.`,
+   148→      suggestedAction: {
+   149→        type: "run-consumption",
+   150→        payload: { garmentType: garment, quantity },
+   151→      },
+   152→    };
+   153→  }
+   154→
+   155→  // Intent: GSM recommendation
+   156→  if (lower.includes("gsm") || (lower.includes("what") && lower.includes("weight"))) {
+   157→    return {
+   158→      intent: "gsm-recommend",
+   159→      garmentType: garment,
+   160→      season,
+   161→      reasoning: `GSM recommendation${garment ? ` for ${GARMENT_PRESETS[garment].label}` : ""}${season ? ` in ${season}` : ""}. Using the fabric intelligence database to suggest an optimal weight.`,
+   162→      suggestedAction: { type: "run-gsm", payload: { garmentType: garment, season } },
+   163→    };
+   164→  }
+   165→
+   166→  // Intent: fabric recommendation
+   167→  if (lower.includes("fabric") && (lower.includes("best") || lower.includes("recommend") || lower.includes("which") || lower.includes("suggest"))) {
+   168→    return {
+   169→      intent: "fabric-recommend",
+   170→      garmentType: garment,
+   171→      season,
+   172→      budgetTier: budget,
+   173→      reasoning: `Fabric recommendation query. Querying the fabric intelligence database (${FABRIC_DATABASE.length} fabrics)${season ? ` for ${season}` : ""}${budget ? ` at ${budget} tier` : ""}.`,
+   174→    };
+   175→  }
+   176→
+   177→  // Intent: yarn recommendation
+   178→  if (lower.includes("yarn") || lower.includes("count") || lower.includes("ne") || lower.includes("tex")) {
+   179→    return {
+   180→      intent: "yarn-recommend",
+   181→      garmentType: garment,
+   182→      reasoning: `Yarn count query${garment ? ` for ${GARMENT_PRESETS[garment].label}` : ""}. Suggesting typical yarn counts from the garment database.`,
+   183→    };
+   184→  }
+   185→
+   186→  // Intent: profit estimate
+   187→  if (lower.includes("profit") || (lower.includes("margin") && lower.includes("piece"))) {
+   188→    return {
+   189→      intent: "profit-estimate",
+   190→      quantity,
+   191→      reasoning: `Profit estimation query${quantity ? ` for ${quantity.toLocaleString()} pcs` : ""}. Routing to the cost estimator with FOB costing.`,
+   192→      suggestedAction: { type: "run-cost", payload: { quantity } },
+   193→    };
+   194→  }
+   195→
+   196→  // Intent: navigate
+   197→  if (lower.includes("open") || lower.includes("go to") || lower.includes("show me the")) {
+   198→    let target = "overview";
+   199→    if (lower.includes("cost")) target = "cost";
+   200→    else if (lower.includes("gsm")) target = "gsm";
+   201→    else if (lower.includes("consumption") || lower.includes("fabric needed")) target = "consumption";
+   202→    else if (lower.includes("yarn")) target = "yarn";
+   203→    else if (lower.includes("production")) target = "production";
+   204→    else if (lower.includes("history")) target = "history";
+   205→    return {
+   206→      intent: "navigate",
+   207→      calculatorTarget: target,
+   208→      reasoning: `Navigation request → ${target} view.`,
+   209→      suggestedAction: { type: "navigate", payload: { target } },
+   210→    };
+   211→  }
+   212→
+   213→  return {
+   214→    intent: "general-question",
+   215→    reasoning: `General textile question. I'll answer using my textile engineering knowledge base.`,
+   216→  };
+   217→}
+   218→
+   219→/* ================================================================== */
+   220→/* 2. Cost Optimization Engine                                         */
+   221→/* ================================================================== */
+   222→
+   223→export type RiskLevel = "Low" | "Medium" | "High";
+   224→
+   225→export interface OptimizationScenario {
+   226→  id: "A" | "B" | "C";
+   227→  label: string;
+   228→  description: string;
+   229→  fabric: FabricEntry;
+   230→  gsm: number;
+   231→  fabricCostPerKg: number;
+   232→  consumptionKg: number;
+   233→  costPerPiece: number;
+   234→  totalCost: number;
+   235→  savingsPercent: number;        // vs scenario A (A = 0)
+   236→  savingsAmount: number;
+   237→  riskLevel: RiskLevel;
+   238→  qualityImpact: string;
+   239→  qualityScore: number;          // 1-5
+   240→  changes: string[];
+   241→}
+   242→
+   243→export interface OptimizationResult {
+   244→  baseCostPerPiece: number;
+   245→  baseTotalCost: number;
+   246→  scenarios: OptimizationScenario[]; // [A, B, C]
+   247→  bestScenarioId: "A" | "B" | "C";
+   248→  recommendation: string;
+   249→}
+   250→
+   251→/**
+   252→ * Generate 3 cost-optimization scenarios from a base cost context.
+   253→ *   A = current (as-is)
+   254→ *   B = optimized (cheaper fabric / lower GSM — controlled risk)
+   255→ *   C = premium (higher quality — benchmark)
+   256→ */
+   257→export function optimizeCost(base: {
+   258→  garmentType: GarmentType;
+   259→  quantity: number;
+   260→  currentGsm: number;
+   261→  currentConsumptionKg: number;     // per piece
+   262→  currentFabricCostPerKg: number;
+   263→  labourCostPerPiece: number;
+   264→  dyeingCostPerKg: number;
+   265→  transportCostPerPiece: number;
+   266→  profitMarginPercent: number;
+   267→  season?: Season;
+   268→  targetReductionPercent?: number;
+   269→}): OptimizationResult {
+   270→  const target = base.targetReductionPercent ?? 8;
+   271→
+   272→  // fabric recommendations to source alternatives
+   273→  const recs = recommendFabrics({
+   274→    garmentType: GARMENT_PRESETS[base.garmentType]?.label ?? base.garmentType,
+   275→    season: base.season,
+   276→    budgetTier: "standard",
+   277→    limit: 6,
+   278→  });
+   279→
+   280→  // pick: current stays; optimized = cheapest compatible; premium = highest quality compatible
+   281→  const currentFabric =
+   282→    FABRIC_DATABASE.find(
+   283→      (f) =>
+   284→        f.typicalCostPerKg >= base.currentFabricCostPerKg * 0.9 &&
+   285→        f.typicalCostPerKg <= base.currentFabricCostPerKg * 1.1
+   286→    ) ?? recs[0]?.fabric ?? FABRIC_DATABASE[0];
+   287→
+   288→  const optimizedFabric =
+   289→    recs
+   290→      .filter((r) => r.fabric.typicalCostPerKg < base.currentFabricCostPerKg)
+   291→      .sort((a, b) => a.fabric.typicalCostPerKg - b.fabric.typicalCostPerKg)[0]?.fabric ??
+   292→    FABRIC_DATABASE.reduce((min, f) =>
+   293→      f.typicalCostPerKg < min.typicalCostPerKg ? f : min
+   294→    );
+   295→
+   296→  const premiumFabric =
+   297→    recs
+   298→      .filter((r) => r.fabric.typicalCostPerKg > base.currentFabricCostPerKg)
+   299→      .sort((a, b) => b.fabric.typicalCostPerKg - a.fabric.typicalCostPerKg)[0]?.fabric ??
+   300→    FABRIC_DATABASE.reduce((max, f) =>
+   301→      f.typicalCostPerKg > max.typicalCostPerKg ? f : max
+   302→    );
+   303→
+   304→  // GSM adjustments per scenario (optimized reduces, premium keeps/raises)
+   305→  const optimizedGsm = Math.max(
+   306→    currentFabric.gsmRange[0],
+   307→    Math.round(base.currentGsm * 0.9)
+   308→  );
+   309→  const premiumGsm = Math.min(
+   310→    premiumFabric.gsmRange[1],
+   311→    Math.round(base.currentGsm * 1.05)
+   312→  );
+   313→
+   314→  // consumption scales linearly with GSM
+   315→  const optimizedConsumption = base.currentConsumptionKg * (optimizedGsm / base.currentGsm);
+   316→  const premiumConsumption = base.currentConsumptionKg * (premiumGsm / base.currentGsm);
+   317→
+   318→  const computeCostPerPiece = (
+   319→    fabricCostPerKg: number,
+   320→    consumptionKg: number,
+   321→    labourCostPerPiece: number,
+   322→    dyeingCostPerKg: number,
+   323→    transportCostPerPiece: number,
+   324→    margin: number
+   325→  ): number => {
+   326→    const fabricCost = consumptionKg * fabricCostPerKg;
+   327→    const dyeingCost = consumptionKg * dyeingCostPerKg;
+   328→    const subtotal = fabricCost + labourCostPerPiece + dyeingCost + transportCostPerPiece;
+   329→    return subtotal * (1 + margin / 100);
+   330→  };
+   331→
+   332→  const baseCostPerPiece = computeCostPerPiece(
+   333→    base.currentFabricCostPerKg,
+   334→    base.currentConsumptionKg,
+   335→    base.labourCostPerPiece,
+   336→    base.dyeingCostPerKg,
+   337→    base.transportCostPerPiece,
+   338→    base.profitMarginPercent
+   339→  );
+   340→  const baseTotalCost = baseCostPerPiece * base.quantity;
+   341→
+   342→  const buildScenario = (
+   343→    id: "A" | "B" | "C",
+   344→    label: string,
+   345→    description: string,
+   346→    fabric: FabricEntry,
+   347→    gsm: number,
+   348→    consumptionKg: number,
+   349→    fabricCostPerKg: number,
+   350→    riskLevel: RiskLevel,
+   351→    qualityImpact: string,
+   352→    qualityScore: number,
+   353→    changes: string[]
+   354→  ): OptimizationScenario => {
+   355→    const costPerPiece = computeCostPerPiece(
+   356→      fabricCostPerKg,
+   357→      consumptionKg,
+   358→      base.labourCostPerPiece,
+   359→      base.dyeingCostPerKg,
+   360→      base.transportCostPerPiece,
+   361→      base.profitMarginPercent
+   362→    );
+   363→    const totalCost = costPerPiece * base.quantity;
+   364→    const savingsAmount = baseTotalCost - totalCost;
+   365→    const savingsPercent = baseTotalCost > 0 ? (savingsAmount / baseTotalCost) * 100 : 0;
+   366→    return {
+   367→      id, label, description, fabric, gsm, fabricCostPerKg, consumptionKg,
+   368→      costPerPiece, totalCost, savingsPercent, savingsAmount,
+   369→      riskLevel, qualityImpact, qualityScore, changes,
+   370→    };
+   371→  };
+   372→
+   373→  const scenarioA = buildScenario(
+   374→    "A",
+   375→    "Current Baseline",
+   376→    "Your existing fabric & GSM — no change.",
+   377→    currentFabric,
+   378→    base.currentGsm,
+   379→    base.currentConsumptionKg,
+   380→    base.currentFabricCostPerKg,
+   381→    "Low",
+   382→    "No change — baseline quality.",
+   383→    4,
+   384→    []
+   385→  );
+   386→
+   387→  const scenarioB = buildScenario(
+   388→    "B",
+   389→    "Optimized (Cost-Saving)",
+   390→    `Switch to ${optimizedFabric.name} and reduce GSM to ${optimizedGsm} to hit ~${target}% savings.`,
+   391→    optimizedFabric,
+   392→    optimizedGsm,
+   393→    optimizedConsumption,
+   394→    optimizedFabric.typicalCostPerKg,
+   395→    optimizedFabric.breathability >= 4 && optimizedGsm >= currentFabric.gsmRange[0] ? "Low" : "Medium",
+   396→    `GSM reduced ${(base.currentGsm - optimizedGsm)} g/m². Fabric switched to ${optimizedFabric.name}. ${optimizedFabric.breathability >= 4 ? "Breathability preserved." : "Breathability slightly lower."}`,
+   397→    optimizedFabric.breathability >= 4 ? 4 : 3,
+   398→    [
+   399→      `Fabric: ${currentFabric.name} → ${optimizedFabric.name}`,
+   400→      `GSM: ${base.currentGsm} → ${optimizedGsm}`,
+   401→      `Cost/kg: $${base.currentFabricCostPerKg.toFixed(2)} → $${optimizedFabric.typicalCostPerKg.toFixed(2)}`,
+   402→    ]
+   403→  );
+   404→
+   405→  const scenarioC = buildScenario(
+   406→    "C",
+   407→    "Premium Quality",
+   408→    `Upgrade to ${premiumFabric.name} for higher durability & feel — benchmark against current.`,
+   409→    premiumFabric,
+   410→    premiumGsm,
+   411→    premiumConsumption,
+   412→    premiumFabric.typicalCostPerKg,
+   413→    "Low",
+   414→    `Premium fabric (${premiumFabric.name}), higher durability (${premiumFabric.durability}/5) and GSM ${premiumGsm}.`,
+   415→    5,
+   416→    [
+   417→      `Fabric: ${currentFabric.name} → ${premiumFabric.name}`,
+   418→      `GSM: ${base.currentGsm} → ${premiumGsm}`,
+   419→      `Durability: ${premiumFabric.durability}/5`,
+   420→    ]
+   421→  );
+   422→
+   423→  // best = highest savings with acceptable risk (not premium)
+   424→  const candidates = [scenarioA, scenarioB];
+   425→  const best = candidates.reduce((best, s) =>
+   426→    s.savingsPercent > best.savingsPercent && s.riskLevel !== "High" ? s : best
+   427→  );
+   428→
+   429→  const recommendation =
+   430→    best.id === "B"
+   431→      ? `Scenario B saves $${best.savingsAmount.toLocaleString("en-US", { maximumFractionDigits: 0 })} (${best.savingsPercent.toFixed(1)}%) at ${best.riskLevel.toLowerCase()} risk. Quality impact: ${best.qualityImpact} Recommended for cost-sensitive orders.`
+   432→      : `Current setup (Scenario A) is already efficient. Scenario C offers a quality upgrade for premium positioning.`;
+   433→
+   434→  return {
+   435→    baseCostPerPiece,
+   436→    baseTotalCost,
+   437→    scenarios: [scenarioA, scenarioB, scenarioC],
+   438→    bestScenarioId: best.id,
+   439→    recommendation,
+   440→  };
+   441→}
+   442→
+   443→/* ================================================================== */
+   444→/* 3. Simulation Engine (What-If)                                     */
+   445→/* ================================================================== */
+   446→
+   447→export interface SimulationChange {
+   448→  label: string;
+   449→  field: "gsm" | "wastage" | "quantity" | "fabricCost" | "margin" | "labour";
+   450→  deltaPercent: number; // e.g. +10, -5
+   451→}
+   452→
+   453→export interface SimulationImpact {
+   454→  change: SimulationChange;
+   455→  baseCost: number;
+   456→  newCost: number;
+   457→  baseFabric: number;
+   458→  newFabric: number;
+   459→  baseProfit: number;
+   460→  newProfit: number;
+   461→  costDelta: number;
+   462→  fabricDelta: number;
+   463→  profitDelta: number;
+   464→  costDeltaPercent: number;
+   465→  profitDeltaPercent: number;
+   466→  verdict: string;
+   467→}
+   468→
+   469→export function simulateWhatIf(base: {
+   470→  costPerPiece: number;
+   471→  totalCost: number;
+   472→  totalProfit: number;
+   473→  totalFabric: number;
+   474→  consumptionKg: number;
+   475→  gsm: number;
+   476→  wastagePercent: number;
+   477→  quantity: number;
+   478→  fabricCostPerKg: number;
+   479→  profitMarginPercent: number;
+   480→  labourCostPerPiece: number;
+   481→}, change: SimulationChange): SimulationImpact {
+   482→  let multiplier = 1;
+   483→  switch (change.field) {
+   484→    case "gsm":
+   485→      // consumption scales with GSM; fabric cost & total scale with consumption
+   486→      multiplier = 1 + change.deltaPercent / 100;
+   487→      break;
+   488→    case "wastage":
+   489→    case "quantity":
+   490→    case "fabricCost":
+   491→    case "margin":
+   492→    case "labour":
+   493→      multiplier = 1 + change.deltaPercent / 100;
+   494→      break;
+   495→  }
+   496→
+   497→  let newCost = base.totalCost;
+   498→  let newFabric = base.totalFabric;
+   499→  let newProfit = base.totalProfit;
+   500→
+   501→  switch (change.field) {
+   502→    case "gsm": {
+   503→      // consumption ∝ GSM → fabric weight ∝ GSM → fabric cost ∝ GSM
+   504→      newFabric = base.totalFabric * multiplier;
+   505→      const fabricCostPortion = base.consumptionKg * base.fabricCostPerKg * base.quantity;
+   506→      const otherCosts = base.totalCost - fabricCostPortion;
+   507→      newCost = fabricCostPortion * multiplier + otherCosts;
+   508→      newProfit = base.totalProfit - (newCost - base.totalCost);
+   509→      break;
+   510→    }
+   511→    case "wastage": {
+   512→      // wastage only affects fabric cost portion
+   513→      const fabricCostPortion = base.consumptionKg * (1 + base.wastagePercent / 100) * base.fabricCostPerKg * base.quantity;
+   514→      const newWastageFactor = 1 + (base.wastagePercent + change.deltaPercent) / 100;
+   515→      const oldWastageFactor = 1 + base.wastagePercent / 100;
+   516→      const newFabricCostPortion = fabricCostPortion * (newWastageFactor / oldWastageFactor);
+   517→      const otherCosts = base.totalCost - fabricCostPortion;
+   518→      newCost = newFabricCostPortion + otherCosts;
+   519→      newFabric = base.totalFabric * (newWastageFactor / oldWastageFactor);
+   520→      newProfit = base.totalProfit - (newCost - base.totalCost);
+   521→      break;
+   522→    }
+   523→    case "quantity": {
+   524→      newCost = base.totalCost * multiplier;
+   525→      newFabric = base.totalFabric * multiplier;
+   526→      newProfit = base.totalProfit * multiplier;
+   527→      break;
+   528→    }
+   529→    case "fabricCost": {
+   530→      const fabricCostPortion = base.consumptionKg * base.fabricCostPerKg * base.quantity;
+   531→      const newFabricCostPortion = fabricCostPortion * multiplier;
+   532→      const otherCosts = base.totalCost - fabricCostPortion;
+   533→      newCost = newFabricCostPortion + otherCosts;
+   534→      newProfit = base.totalProfit - (newCost - base.totalCost);
+   535→      break;
+   536→    }
+   537→    case "margin": {
+   538→      // margin change affects revenue/profit, not cost
+   539→      const subtotal = base.totalCost;
+   540→      const newMargin = base.profitMarginPercent + change.deltaPercent;
+   541→      const newRevenue = subtotal * (1 + newMargin / 100);
+   542→      newProfit = newRevenue - subtotal;
+   543→      newCost = base.totalCost;
+   544→      break;
+   545→    }
+   546→    case "labour": {
+   547→      const labourPortion = base.labourCostPerPiece * base.quantity;
+   548→      const newLabourPortion = labourPortion * multiplier;
+   549→      const otherCosts = base.totalCost - labourPortion;
+   550→      newCost = newLabourPortion + otherCosts;
+   551→      newProfit = base.totalProfit - (newCost - base.totalCost);
+   552→      break;
+   553→    }
+   554→  }
+   555→
+   556→  const costDelta = newCost - base.totalCost;
+   557→  const fabricDelta = newFabric - base.totalFabric;
+   558→  const profitDelta = newProfit - base.totalProfit;
+   559→  const costDeltaPercent = base.totalCost > 0 ? (costDelta / base.totalCost) * 100 : 0;
+   560→  const profitDeltaPercent = base.totalProfit !== 0 ? (profitDelta / Math.abs(base.totalProfit)) * 100 : 0;
+   561→
+   562→  let verdict: string;
+   563→  if (change.field === "margin") {
+   564→    verdict = change.deltaPercent > 0
+   565→      ? `Increasing margin by ${change.deltaPercent}% boosts profit by ${profitDeltaPercent >= 0 ? "+" : ""}${profitDeltaPercent.toFixed(1)}%.`
+   566→      : `Cutting margin by ${Math.abs(change.deltaPercent)}% reduces profit by ${Math.abs(profitDeltaPercent).toFixed(1)}%.`;
+   567→  } else if (costDelta < 0) {
+   568→    verdict = `This change reduces total cost by $${Math.abs(costDelta).toLocaleString("en-US", { maximumFractionDigits: 0 })} (${Math.abs(costDeltaPercent).toFixed(1)}%) and ${profitDelta >= 0 ? "improves" : "reduces"} profit.`;
+   569→  } else if (costDelta > 0) {
+   570→    verdict = `This change increases total cost by $${costDelta.toLocaleString("en-US", { maximumFractionDigits: 0 })} (${costDeltaPercent.toFixed(1)}%) and ${profitDelta >= 0 ? "improves" : "reduces"} profit.`;
+   571→  } else {
+   572→    verdict = `No net cost impact — fabric/profit shift only.`;
+   573→  }
+   574→
+   575→  return {
+   576→    change,
+   577→    baseCost: base.totalCost,
+   578→    newCost,
+   579→    baseFabric: base.totalFabric,
+   580→    newFabric,
+   581→    baseProfit: base.totalProfit,
+   582→    newProfit,
+   583→    costDelta,
+   584→    fabricDelta,
+   585→    profitDelta,
+   586→    costDeltaPercent,
+   587→    profitDeltaPercent,
+   588→    verdict,
+   589→  };
+   590→}
+   591→
+   592→/* ================================================================== */
+   593→/* 4. Predictive Suggestions Engine                                   */
+   594→/* ================================================================== */
+   595→
+   596→export type SuggestionSeverity = "info" | "success" | "warning" | "danger";
+   597→
+   598→export interface Suggestion {
+   599→  id: string;
+   600→  severity: SuggestionSeverity;
+   601→  category: "cost" | "fabric" | "production" | "quality" | "yarn";
+   602→  title: string;
+   603→  message: string;
+   604→  action?: { label: string; target: string };
+   605→}
+   606→
+   607→/**
+   608→ * Generate proactive suggestions from a factory snapshot.
+   609→ */
+   610→export function predictiveSuggestions(ctx: {
+   611→  recentGsmValues: number[];
+   612→  avgMarginPct?: number;
+   613→  wastagePercent?: number;
+   614→  orderQuantity?: number;
+   615→  mostUsedCalculator?: string;
+   616→  fabricCostPerKg?: number;
+   617→  garmentType?: GarmentType;
+   618→  season?: Season;
+   619→}): Suggestion[] {
+   620→  const out: Suggestion[] = [];
+   621→
+   622→  // GSM outliers
+   623→  if (ctx.recentGsmValues.length > 0) {
+   624→    const avg = ctx.recentGsmValues.reduce((a, b) => a + b, 0) / ctx.recentGsmValues.length;
+   625→    const max = Math.max(...ctx.recentGsmValues);
+   626→    const min = Math.min(...ctx.recentGsmValues);
+   627→    if (max > avg * 1.5) {
+   628→      out.push({
+   629→        id: "gsm-outlier-high",
+   630→        severity: "warning",
+   631→        category: "fabric",
+   632→        title: "Fabric overuse detected",
+   633→        message: `Your highest GSM (${max.toFixed(0)}) is ${(((max - avg) / avg) * 100).toFixed(0)}% above your average (${avg.toFixed(0)}). Consider GSM optimisation to save fabric cost.`,
+   634→        action: { label: "Optimise", target: "optimization" },
+   635→      });
+   636→    }
+   637→    if (min < avg * 0.6) {
+   638→      out.push({
+   639→        id: "gsm-outlier-low",
+   640→        severity: "warning",
+   641→        category: "quality",
+   642→        title: "Low GSM may affect quality",
+   643→        message: `Your lowest GSM (${min.toFixed(0)}) is well below average. Check if this garment will meet durability standards.`,
+   644→      });
+   645→    }
+   646→  }
+   647→
+   648→  // Margin alerts
+   649→  if (typeof ctx.avgMarginPct === "number") {
+   650→    if (ctx.avgMarginPct < 5) {
+   651→      out.push({
+   652→        id: "low-margin",
+   653→        severity: "danger",
+   654→        category: "cost",
+   655→        title: "Profit margin critically low",
+   656→        message: `Average margin is ${ctx.avgMarginPct.toFixed(1)}% — below the 5% sustainability threshold. Review pricing or reduce fabric cost.`,
+   657→        action: { label: "Open Cost Estimator", target: "cost" },
+   658→      });
+   659→    } else if (ctx.avgMarginPct > 40) {
+   660→      out.push({
+   661→        id: "high-margin",
+   662→        severity: "info",
+   663→        category: "cost",
+   664→        title: "High margin — competitive risk",
+   665→        message: `Average margin ${ctx.avgMarginPct.toFixed(1)}% is aggressive. Buyers in RMG typically accept 10–30%. Consider rebating for volume.`,
+   666→      });
+   667→    }
+   668→  }
+   669→
+   670→  // Wastage alerts
+   671→  if (typeof ctx.wastagePercent === "number") {
+   672→    if (ctx.wastagePercent > 10) {
+   673→      out.push({
+   674→        id: "high-wastage",
+   675→        severity: "warning",
+   676→        category: "production",
+   677→        title: "Wastage above industry benchmark",
+   678→        message: `Wastage at ${ctx.wastagePercent}% exceeds the 8% knit benchmark. Improving marker efficiency could save material.`,
+   679→        action: { label: "Run Simulation", target: "simulation" },
+   680→      });
+   681→    }
+   682→  }
+   683→
+   684→  // Production bottleneck
+   685→  if (typeof ctx.orderQuantity === "number" && ctx.orderQuantity > 50000) {
+   686→    out.push({
+   687→      id: "large-order",
+   688→      severity: "info",
+   689→      category: "production",
+   690→      title: "Large order — plan capacity",
+   691→      message: `Order of ${ctx.orderQuantity.toLocaleString()} pcs requires capacity planning. Use the Production Planner to size the timeline.`,
+   692→      action: { label: "Open Production Planner", target: "production" },
+   693→    });
+   694→  }
+   695→
+   696→  // Fabric cost benchmark
+   697→  if (typeof ctx.fabricCostPerKg === "number") {
+   698→    const avgMarket = FABRIC_DATABASE.reduce((s, f) => s + f.typicalCostPerKg, 0) / FABRIC_DATABASE.length;
+   699→    if (ctx.fabricCostPerKg > avgMarket * 1.3) {
+   700→      out.push({
+   701→        id: "fabric-cost-high",
+   702→        severity: "warning",
+   703→        category: "cost",
+   704→        title: "Fabric cost above market average",
+   705→        message: `Your fabric cost ($${ctx.fabricCostPerKg.toFixed(2)}/kg) is ${(((ctx.fabricCostPerKg - avgMarket) / avgMarket) * 100).toFixed(0)}% above the database average ($${avgMarket.toFixed(2)}/kg). Consider TC blends or polyester alternatives.`,
+   706→        action: { label: "Optimise Cost", target: "optimization" },
+   707→      });
+   708→    }
+   709→  }
+   710→
+   711→  // Seasonal recommendation
+   712→  if (ctx.season && ctx.garmentType) {
+   713→    const recs = recommendFabrics({
+   714→      garmentType: GARMENT_PRESETS[ctx.garmentType]?.label ?? ctx.garmentType,
+   715→      season: ctx.season,
+   716→      limit: 1,
+   717→    });
+   718→    if (recs[0] && recs[0].score > 70) {
+   719→      out.push({
+   720→        id: "seasonal-fabric",
+   721→        severity: "success",
+   722→        category: "fabric",
+   723→        title: `Recommended ${ctx.season} fabric`,
+   724→        message: `${recs[0].fabric.name} is a strong fit (${recs[0].score}/100) for ${GARMENT_PRESETS[ctx.garmentType]?.label} in ${ctx.season}. ${recs[0].reasons.join(". ")}.`,
+   725→      });
+   726→    }
+   727→  }
+   728→
+   729→  return out;
+   730→}
+   731→
+   732→/* ================================================================== */
+   733→/* 5. Fabric search + detail helpers (used by assistant + views)      */
+   734→/* ================================================================== */
+   735→
+   736→export function searchFabrics(query: string): FabricEntry[] {
+   737→  const q = query.toLowerCase().trim();
+   738→  if (!q) return FABRIC_DATABASE;
+   739→  return FABRIC_DATABASE.filter(
+   740→    (f) =>
+   741→      f.name.toLowerCase().includes(q) ||
+   742→      f.category.toLowerCase().includes(q) ||
+   743→      f.uses.some((u) => u.toLowerCase().includes(q)) ||
+   744→      f.notes.toLowerCase().includes(q)
+   745→  );
+   746→}
+   747→

@@ -2,12 +2,11 @@ import { NextResponse } from "next/server";
 import ZAI from "z-ai-web-dev-sdk";
 import {
   parseNaturalLanguage,
-  recommendFabrics,
   searchFabrics,
   type ParsedIntent,
 } from "@/lib/textile/ai-engine";
 import { GARMENT_PRESETS, type GarmentType } from "@/lib/textile/formulas";
-import { FABRIC_DATABASE } from "@/lib/textile/fabric-db";
+import { FABRIC_DATABASE, recommendFabrics } from "@/lib/textile/fabric-db";
 
 export const runtime = "nodejs";
 export const maxDuration = 30;

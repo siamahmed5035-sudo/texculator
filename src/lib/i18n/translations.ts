@@ -554,6 +554,38 @@ export const translations = {
 
 export type Translation = typeof translations.en;
 
+/* Deep-merge fallback: bn is partially translated; missing V3 keys fall back
+   to English so the UI never crashes when language === "bn". */
+type DeepPartial<T> = {
+  [K in keyof T]?: T[K] extends object ? DeepPartial<T[K]> : T[K];
+};
+
+function deepMerge<T>(base: T, override: DeepPartial<T>): T {
+  if (typeof base !== "object" || base === null || Array.isArray(base)) {
+    return (override !== undefined ? (override as T) : base);
+  }
+  const out: Record<string, unknown> = { ...(base as Record<string, unknown>) };
+  for (const key of Object.keys(override as Record<string, unknown>)) {
+    const b = (base as Record<string, unknown>)[key];
+    const o = (override as Record<string, unknown>)[key];
+    if (
+      o !== undefined &&
+      o !== null &&
+      typeof o === "object" &&
+      !Array.isArray(o) &&
+      typeof b === "object" &&
+      b !== null &&
+      !Array.isArray(b)
+    ) {
+      out[key] = deepMerge(b as Record<string, unknown>, o as DeepPartial<Record<string, unknown>>);
+    } else if (o !== undefined) {
+      out[key] = o;
+    }
+  }
+  return out as T;
+}
+
 export function getTranslation(lang: Language): Translation {
-  return translations[lang];
+  if (lang === "en") return translations.en;
+  return deepMerge(translations.en, translations.bn as unknown as DeepPartial<Translation>);
 }
