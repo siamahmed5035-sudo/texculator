@@ -29,7 +29,7 @@ import {
   Command as CommandIcon,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
+import { Sheet, SheetContent, SheetTrigger, SheetTitle, SheetDescription } from "@/components/ui/sheet";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -274,6 +274,8 @@ export default function Home() {
             </Button>
           </SheetTrigger>
           <SheetContent side="left" className="w-72 p-0" aria-label={t.appName}>
+            <SheetTitle className="sr-only">{t.appName}</SheetTitle>
+            <SheetDescription className="sr-only">{t.appTagline}</SheetDescription>
             <MobileNav
               t={t}
               view={view}
@@ -460,6 +462,8 @@ export default function Home() {
       {/* AI Assistant mobile sheet */}
       <Sheet open={assistantOpen} onOpenChange={setAssistantOpen}>
         <SheetContent side="bottom" className="h-[80vh] p-0 md:hidden" aria-label={t.assistant.title}>
+          <SheetTitle className="sr-only">{t.assistant.title}</SheetTitle>
+          <SheetDescription className="sr-only">{t.assistant.subtitle}</SheetDescription>
           <div className="relative h-full">
             <Button
               variant="ghost"
