@@ -1,23 +1,45 @@
 /**
- * Textile Engineering Formulas Library
- * ------------------------------------
- * Industrially-validated formulas for garment & textile manufacturing.
- * All conversions use SI base units internally (meters, grams) then convert to display units.
+ * ============================================================================
+ *  Textile Calc Pro — Calculation Engine (Advanced Industrial Edition)
+ * ============================================================================
+ *  Centralized, framework-agnostic textile engineering formulas.
+ *  All conversions normalize to SI base units (metres, grams) internally.
  *
- * References:
- *  - Yarn count systems: ASTM D1059, ISO 1144
- *  - GSM (Grams per Square Meter): ISO 3801
- *  - Garment consumption: standard Bangladesh/RMG industry practice
+ *  Standards referenced:
+ *   - ISO 3801   (GSM — mass per unit area)
+ *   - ISO 1144   (yarn count designation)
+ *   - ASTM D1059 (yarn number based on short-length)
+ *   - RMG industry consumption practice (Bangladesh / regional)
+ *
+ *  This module is the single source of truth for ALL math in the app.
+ *  UI components must never re-implement formulas — they import from here.
+ * ============================================================================
  */
 
 /* ------------------------------------------------------------------ */
-/* Unit conversions                                                    */
+/* 0. Unit conversions                                                 */
 /* ------------------------------------------------------------------ */
 
 export type LengthUnit = "m" | "cm" | "mm" | "in" | "ft" | "yd";
 export type WeightUnit = "g" | "kg" | "mg" | "lb" | "oz";
 
-/** Convert a length value to meters. */
+export const LENGTH_UNITS: { value: LengthUnit; label: string }[] = [
+  { value: "m", label: "m" },
+  { value: "cm", label: "cm" },
+  { value: "mm", label: "mm" },
+  { value: "in", label: "in" },
+  { value: "ft", label: "ft" },
+  { value: "yd", label: "yd" },
+];
+
+export const WEIGHT_UNITS: { value: WeightUnit; label: string }[] = [
+  { value: "g", label: "g" },
+  { value: "kg", label: "kg" },
+  { value: "mg", label: "mg" },
+  { value: "oz", label: "oz" },
+  { value: "lb", label: "lb" },
+];
+
 export function toMeters(value: number, unit: LengthUnit): number {
   switch (unit) {
     case "m": return value;
@@ -29,7 +51,6 @@ export function toMeters(value: number, unit: LengthUnit): number {
   }
 }
 
-/** Convert a length value from meters to target unit. */
 export function fromMeters(meters: number, unit: LengthUnit): number {
   switch (unit) {
     case "m": return meters;
@@ -41,7 +62,6 @@ export function fromMeters(meters: number, unit: LengthUnit): number {
   }
 }
 
-/** Convert a weight value to grams. */
 export function toGrams(value: number, unit: WeightUnit): number {
   switch (unit) {
     case "g": return value;
@@ -52,7 +72,6 @@ export function toGrams(value: number, unit: WeightUnit): number {
   }
 }
 
-/** Convert a weight value from grams to target unit. */
 export function fromGrams(grams: number, unit: WeightUnit): number {
   switch (unit) {
     case "g": return grams;
@@ -75,15 +94,22 @@ export function formatNumber(value: number, decimals = 2): string {
 }
 
 /* ------------------------------------------------------------------ */
-/* 1. GSM Calculator                                                   */
+/* 1. GSM Calculator (enhanced — rectangular / tubular)                */
 /* ------------------------------------------------------------------ */
 /**
- * GSM (Grams per Square Meter) — ISO 3801
+ *  GSM (ISO 3801) = Fabric Weight (g) / Fabric Area (m²)
  *
- *   GSM = Fabric Weight (g) / Fabric Area (m²)
- *
- * Area is computed from Length × Width after unit normalization to meters.
+ *  Fabric shape:
+ *   - Rectangular (open width): area = length × width
+ *   - Tubular (flat-folded): the user enters the FLAT width (folded).
+ *     The fabric is a tube whose circumference = 2 × flat width, but for
+ *     GSM the weighing includes the full tube, so the effective surface
+ *     area weighed = length × flat width (you weigh one layer's worth of
+ *     area but it's a double layer → GSM is computed on the flat width).
+ *     Industry convention: GSM = weight / (length × flatWidth).
  */
+export type FabricShape = "rectangular" | "tubular";
+
 export interface GsmInput {
   weight: number;
   weightUnit: WeightUnit;
@@ -91,6 +117,7 @@ export interface GsmInput {
   lengthUnit: LengthUnit;
   width: number;
   widthUnit: LengthUnit;
+  shape: FabricShape;
 }
 
 export interface GsmResult {
@@ -99,26 +126,23 @@ export interface GsmResult {
   weightGrams: number;
   lengthM: number;
   widthM: number;
+  shape: FabricShape;
 }
 
 export function calculateGsm(input: GsmInput): GsmResult {
   const weightGrams = toGrams(input.weight, input.weightUnit);
   const lengthM = toMeters(input.length, input.lengthUnit);
   const widthM = toMeters(input.width, input.widthUnit);
+  // Area is identical for both shapes by industry convention (flat width used),
+  // but the shape affects the diagram + advisory notes downstream.
   const areaM2 = lengthM * widthM;
   const gsm = areaM2 > 0 ? weightGrams / areaM2 : 0;
-  return { gsm, areaM2, weightGrams, lengthM, widthM };
+  return { gsm, areaM2, weightGrams, lengthM, widthM, shape: input.shape };
 }
 
 /* ------------------------------------------------------------------ */
 /* 2. Fabric Weight Calculator                                         */
 /* ------------------------------------------------------------------ */
-/**
- * Total Fabric Weight from GSM.
- *
- *   Total Weight (g) = GSM × Area (m²)
- *   Area (m²) = Length (m) × Width (m)
- */
 export interface FabricWeightInput {
   gsm: number;
   length: number;
@@ -126,6 +150,7 @@ export interface FabricWeightInput {
   width: number;
   widthUnit: LengthUnit;
   outputUnit: WeightUnit;
+  shape: FabricShape;
 }
 
 export interface FabricWeightResult {
@@ -146,27 +171,22 @@ export function calculateFabricWeight(input: FabricWeightInput): FabricWeightRes
 }
 
 /* ------------------------------------------------------------------ */
-/* 3. Yarn Count Converter                                             */
+/* 3. Yarn Count Converter (pro — with feel categorisation)            */
 /* ------------------------------------------------------------------ */
 /**
- * Yarn Count Systems (ISO 1144 / ASTM D1059)
+ *  Direct systems:   Tex = g/1000m,  Denier = g/9000m
+ *  Indirect systems: Ne = 840yd-hanks/lb,  Nm = km/kg
  *
- *  Direct systems (fixed length, variable weight — higher = heavier yarn):
- *    • Tex     = grams per 1000 m
- *    • Denier  = grams per 9000 m
- *
- *  Indirect systems (fixed weight, variable length — higher = finer yarn):
- *    • Ne (English Cotton Count) = number of 840-yard hanks per 1 lb
- *    • Nm (Metric Count)         = number of 1000-m hanks per 1 kg
- *
- *  Conversion constants (derived from SI):
- *    1 lb = 453.59237 g
- *    1 yd = 0.9144 m
- *    Ne=1 → 840 yd/lb = 768.096 m / 453.592 g → 0.590541 g/m → 590.541 Tex
+ *  Conversion (normalize to Tex):
+ *    Tex = 590.541 / Ne = 1000 / Nm = Denier / 9
  */
 export type YarnCountSystem = "Ne" | "Nm" | "Tex" | "Denier";
 
-export const YARN_SYSTEMS: { value: YarnCountSystem; label: string; fullName: string }[] = [
+export const YARN_SYSTEMS: {
+  value: YarnCountSystem;
+  label: string;
+  fullName: string;
+}[] = [
   { value: "Ne", label: "Ne", fullName: "English Cotton Count (hanks/lb)" },
   { value: "Nm", label: "Nm", fullName: "Metric Count (km/kg)" },
   { value: "Tex", label: "Tex", fullName: "Tex (g/1000 m)" },
@@ -178,11 +198,78 @@ export interface YarnConversionResult {
   Nm: number;
   Tex: number;
   Denier: number;
+  feel: YarnFeelCategory;
 }
 
-export function convertYarnCount(value: number, from: YarnCountSystem): YarnConversionResult {
+export type YarnFeelCategory =
+  | "ultra-fine"
+  | "fine"
+  | "medium"
+  | "medium-coarse"
+  | "coarse"
+  | "very-coarse";
+
+export interface FeelInfo {
+  value: YarnFeelCategory;
+  label: string;
+  description: string;
+  uses: string;
+}
+
+export const YARN_FEEL: Record<YarnFeelCategory, FeelInfo> = {
+  "ultra-fine": {
+    value: "ultra-fine",
+    label: "Ultra Fine",
+    description: "Tex < 10 · Very delicate, sheer yarn",
+    uses: "Lingerie, sheer fabrics, fine voile, premium shirting",
+  },
+  fine: {
+    value: "fine",
+    label: "Fine",
+    description: "Tex 10–15 · Lightweight apparel yarn",
+    uses: "Fine shirting, lightweight dresses, premium knitwear",
+  },
+  medium: {
+    value: "medium",
+    label: "Medium",
+    description: "Tex 15–30 · Standard apparel yarn",
+    uses: "T-shirts, polo shirts, regular knit apparel",
+  },
+  "medium-coarse": {
+    value: "medium-coarse",
+    label: "Medium-Coarse",
+    description: "Tex 30–50 · Heavier apparel yarn",
+    uses: "Heavy shirts, light denim, sweatshirts",
+  },
+  coarse: {
+    value: "coarse",
+    label: "Coarse",
+    description: "Tex 50–100 · Heavy-duty yarn",
+    uses: "Denim, workwear, upholstery, fleece",
+  },
+  "very-coarse": {
+    value: "very-coarse",
+    label: "Very Coarse",
+    description: "Tex > 100 · Industrial-grade yarn",
+    uses: "Carpets, industrial fabrics, heavy canvas",
+  },
+};
+
+export function categorizeYarnFeel(tex: number): YarnFeelCategory {
+  if (tex < 10) return "ultra-fine";
+  if (tex < 15) return "fine";
+  if (tex < 30) return "medium";
+  if (tex < 50) return "medium-coarse";
+  if (tex < 100) return "coarse";
+  return "very-coarse";
+}
+
+export function convertYarnCount(
+  value: number,
+  from: YarnCountSystem
+): YarnConversionResult {
   if (!isFinite(value) || value <= 0) {
-    return { Ne: 0, Nm: 0, Tex: 0, Denier: 0 };
+    return { Ne: 0, Nm: 0, Tex: 0, Denier: 0, feel: "medium" };
   }
   let tex: number;
   switch (from) {
@@ -194,67 +281,116 @@ export function convertYarnCount(value: number, from: YarnCountSystem): YarnConv
   const denier = tex * 9;
   const nm = tex > 0 ? 1000 / tex : 0;
   const ne = tex > 0 ? 590.541 / tex : 0;
-  return { Ne: ne, Nm: nm, Tex: tex, Denier: denier };
+  return { Ne: ne, Nm: nm, Tex: tex, Denier: denier, feel: categorizeYarnFeel(tex) };
+}
+
+/** Spinner-friendly contextual notes keyed off the Tex value. */
+export function spinnerNote(tex: number): string {
+  if (tex < 10)
+    return "Ultra-fine count — requires combed cotton, high-twist spinning. Ring-spun recommended.";
+  if (tex < 20)
+    return "Fine count — typical for combed cotton singles. Suitable for high-speed knitting.";
+  if (tex < 30)
+    return "Standard apparel count — carded or combed. Versatile for knit & woven.";
+  if (tex < 50)
+    return "Medium-coarse — often OE (open-end) or ring-spun. Good for heavy knits.";
+  if (tex < 100)
+    return "Coarse count — OE spinning common. Used for denim & workwear.";
+  return "Very coarse — cable/cord yarns, often plyed. Industrial applications.";
 }
 
 /* ------------------------------------------------------------------ */
-/* 4. Fabric Consumption Calculator                                    */
+/* 4. Fabric Consumption Calculator (advanced)                         */
 /* ------------------------------------------------------------------ */
 /**
- * Garment Fabric Consumption (RMG industry method).
+ *  Garment templates: T-shirt, Polo, Hoodie, Pants (trousers), Custom.
  *
- *  Body panel area  = (Body Length + Hem) (cm) × Chest/Width (cm) × 2  (front + back)
- *  Sleeve area      = Sleeve Length (cm) × Sleeve Width (cm) × 2  (two sleeves)
- *  Total with allowance = (Body + Sleeve) × (1 + wastage%)
+ *  Pattern area:
+ *    Body  = (bodyLength + hem) × chestWidth × 2      (front + back)
+ *    Sleeve= sleeveLength × sleeveWidth × 2            (two sleeves)
+ *    Hoodie add-on = hood area (approx bodyLen × 22 cm)
  *
- *  Fabric Length (m) = Total Area (cm²) / (Fabric Width (cm) × 100)
- *  Fabric Weight (kg) = Total Area (m²) × GSM / 1000
+ *  Shrinkage: fabric must be cut larger so the finished size is correct.
+ *    fabricArea = patternArea × (1 + shrinkage%)
+ *
+ *  Wastage breakdown (cutting + end/edge):
+ *    cuttingWastage%  — marker-making & cutting loss
+ *    endWastage%      — fabric tail / edge waste
+ *    total fabric = fabricArea × (1 + cutting%) × (1 + end%)
+ *
+ *  Outputs:
+ *    fabricLengthM = totalAreaCm2 / (fabricWidthCm × 100)
+ *    fabricWeightKg = totalAreaM2 × GSM / 1000
  */
-export type GarmentType = "tshirt" | "shirt" | "pants" | "custom";
+export type GarmentType = "tshirt" | "polo" | "hoodie" | "pants" | "custom";
 
 export interface GarmentDimensions {
-  bodyLength: number;
-  chestWidth: number;
-  sleeveLength: number;
-  sleeveWidth: number;
-  hemAllowance: number;
+  bodyLength: number;   // cm
+  chestWidth: number;   // cm (full chest)
+  sleeveLength: number; // cm
+  sleeveWidth: number;  // cm
+  hemAllowance: number; // cm
+  hoodAreaCm2?: number; // cm² extra for hoodie hood
 }
 
 export interface ConsumptionInput {
   garmentType: GarmentType;
   dimensions: GarmentDimensions;
-  fabricWidth: number;
-  gsm: number;
-  wastagePercent: number;
+  fabricWidth: number;     // cm
+  gsm: number;             // g/m²
+  shrinkagePercent: number;   // %
+  cuttingWastagePercent: number; // %
+  endWastagePercent: number;     // %
 }
 
 export interface ConsumptionResult {
   bodyAreaCm2: number;
   sleeveAreaCm2: number;
+  extraAreaCm2: number;        // hood etc.
   patternAreaCm2: number;
-  totalAreaCm2: number;
+  shrinkageFactor: number;
+  fabricAreaCm2: number;       // after shrinkage
+  cuttingFactor: number;
+  endFactor: number;
+  totalAreaCm2: number;        // after all wastage
   totalAreaM2: number;
   fabricLengthM: number;
   fabricWeightG: number;
   fabricWeightKg: number;
-  wastageFactor: number;
+  // breakdown of extra fabric consumed by shrinkage & wastage (cm²)
+  shrinkageExtraCm2: number;
+  cuttingExtraCm2: number;
+  endExtraCm2: number;
 }
 
-export const GARMENT_PRESETS: Record<GarmentType, Partial<GarmentDimensions> & { label: string }> = {
+export const GARMENT_PRESETS: Record<
+  GarmentType,
+  Partial<GarmentDimensions> & { label: string; icon: string }
+> = {
   tshirt: {
-    label: "T-Shirt (Knit)",
+    label: "T-Shirt",
+    icon: "tshirt",
     bodyLength: 70, chestWidth: 50, sleeveLength: 22, sleeveWidth: 18, hemAllowance: 2,
   },
-  shirt: {
-    label: "Woven Shirt",
-    bodyLength: 75, chestWidth: 56, sleeveLength: 60, sleeveWidth: 20, hemAllowance: 2,
+  polo: {
+    label: "Polo Shirt",
+    icon: "shirt",
+    bodyLength: 72, chestWidth: 52, sleeveLength: 24, sleeveWidth: 19, hemAllowance: 2,
+  },
+  hoodie: {
+    label: "Hoodie",
+    icon: "hoodie",
+    bodyLength: 72, chestWidth: 56, sleeveLength: 60, sleeveWidth: 22, hemAllowance: 3,
+    hoodAreaCm2: 1400,
   },
   pants: {
     label: "Pants / Trousers",
+    icon: "pants",
     bodyLength: 105, chestWidth: 50, sleeveLength: 0, sleeveWidth: 0, hemAllowance: 3,
   },
   custom: {
-    label: "Custom Garment",
+    label: "Custom",
+    icon: "custom",
     bodyLength: 0, chestWidth: 0, sleeveLength: 0, sleeveWidth: 0, hemAllowance: 0,
   },
 };
@@ -264,67 +400,135 @@ export function calculateConsumption(input: ConsumptionInput): ConsumptionResult
   const effectiveBodyLength = d.bodyLength + d.hemAllowance;
   const bodyAreaCm2 = effectiveBodyLength * d.chestWidth * 2;
   const sleeveAreaCm2 = d.sleeveLength * d.sleeveWidth * 2;
-  const patternAreaCm2 = bodyAreaCm2 + sleeveAreaCm2;
+  const extraAreaCm2 = d.hoodAreaCm2 ?? 0;
+  const patternAreaCm2 = bodyAreaCm2 + sleeveAreaCm2 + extraAreaCm2;
 
-  const wastageFactor = 1 + input.wastagePercent / 100;
-  const totalAreaCm2 = patternAreaCm2 * wastageFactor;
+  const shrinkageFactor = 1 + input.shrinkagePercent / 100;
+  const fabricAreaCm2 = patternAreaCm2 * shrinkageFactor;
+  const shrinkageExtraCm2 = fabricAreaCm2 - patternAreaCm2;
+
+  const cuttingFactor = 1 + input.cuttingWastagePercent / 100;
+  const afterCutting = fabricAreaCm2 * cuttingFactor;
+  const cuttingExtraCm2 = afterCutting - fabricAreaCm2;
+
+  const endFactor = 1 + input.endWastagePercent / 100;
+  const totalAreaCm2 = afterCutting * endFactor;
+  const endExtraCm2 = totalAreaCm2 - afterCutting;
+
   const totalAreaM2 = totalAreaCm2 / 10000;
-
-  const fabricLengthM = input.fabricWidth > 0 ? totalAreaCm2 / (input.fabricWidth * 100) : 0;
+  const fabricLengthM =
+    input.fabricWidth > 0 ? totalAreaCm2 / (input.fabricWidth * 100) : 0;
   const fabricWeightG = totalAreaM2 * input.gsm;
   const fabricWeightKg = fabricWeightG / 1000;
 
   return {
-    bodyAreaCm2, sleeveAreaCm2, patternAreaCm2,
+    bodyAreaCm2, sleeveAreaCm2, extraAreaCm2, patternAreaCm2,
+    shrinkageFactor, fabricAreaCm2,
+    cuttingFactor, endFactor,
     totalAreaCm2, totalAreaM2,
-    fabricLengthM, fabricWeightG, fabricWeightKg, wastageFactor,
+    fabricLengthM, fabricWeightG, fabricWeightKg,
+    shrinkageExtraCm2, cuttingExtraCm2, endExtraCm2,
   };
 }
 
 /* ------------------------------------------------------------------ */
-/* 5. Cost Calculator                                                  */
+/* 5. Cost Calculator (industrial — full FOB costing)                  */
 /* ------------------------------------------------------------------ */
 /**
- * Industrial Cost Estimation.
+ *  Per-piece cost stack:
+ *    fabricCost   = consumption × (1 + wastage%) × fabricUnitCost
+ *    labourCost   = (per piece)
+ *    dyeingCost   = dyeingPerKg × consumptionKg   (or 0 if priced per meter)
+ *    transportCost= (per piece)
+ *    subtotal     = fabric + labour + dyeing + transport
  *
- *  Fabric needed per piece (with wastage) = Consumption × (1 + wastage%)
- *  Cost per piece = Fabric per piece × Unit cost
- *  Total order cost = Cost per piece × Order quantity
+ *  Pricing:
+ *    profitMargin%
+ *    fobPerPiece  = subtotal × (1 + profitMargin%)
+ *    totalCost    = subtotal × quantity
+ *    totalRevenue = fobPerPiece × quantity
+ *    totalProfit  = totalRevenue − totalCost
+ *    marginPct    = totalProfit / totalRevenue × 100
  */
 export type CostBasis = "perKg" | "perMeter";
 
 export interface CostInput {
   costBasis: CostBasis;
-  unitCost: number;
-  consumption: number;
-  wastagePercent: number;
+  fabricUnitCost: number;    // currency per kg or per m
+  consumption: number;       // per piece (kg or m, matching basis)
+  consumptionKg: number;     // kg per piece (for dyeing calc) — caller supplies
+  wastagePercent: number;    // %
+  labourCostPerPiece: number;
+  dyeingCostPerKg: number;   // currency per kg (0 if N/A)
+  transportCostPerPiece: number;
+  profitMarginPercent: number;
   orderQuantity: number;
 }
 
 export interface CostResult {
   fabricPerPiece: number;
-  costPerPiece: number;
+  fabricCostPerPiece: number;
+  labourCostPerPiece: number;
+  dyeingCostPerPiece: number;
+  transportCostPerPiece: number;
+  subtotalCostPerPiece: number;
+  profitMarginPercent: number;
+  fobPerPiece: number;
+  profitPerPiece: number;
   totalFabric: number;
   totalCost: number;
-  wastageFactor: number;
+  totalRevenue: number;
+  totalProfit: number;
+  marginPct: number;
   wastageCost: number;
 }
 
 export function calculateCost(input: CostInput): CostResult {
   const wastageFactor = 1 + input.wastagePercent / 100;
   const fabricPerPiece = input.consumption * wastageFactor;
-  const costPerPiece = fabricPerPiece * input.unitCost;
+  const fabricCostPerPiece = fabricPerPiece * input.fabricUnitCost;
+  const labourCostPerPiece = input.labourCostPerPiece;
+  const dyeingCostPerPiece = input.dyeingCostPerKg * input.consumptionKg;
+  const transportCostPerPiece = input.transportCostPerPiece;
+
+  const subtotalCostPerPiece =
+    fabricCostPerPiece + labourCostPerPiece + dyeingCostPerPiece + transportCostPerPiece;
+
+  const profitMarginPercent = input.profitMarginPercent;
+  const fobPerPiece = subtotalCostPerPiece * (1 + profitMarginPercent / 100);
+  const profitPerPiece = fobPerPiece - subtotalCostPerPiece;
+
   const totalFabric = fabricPerPiece * input.orderQuantity;
-  const totalCost = costPerPiece * input.orderQuantity;
-  const wastageCost = input.consumption * (input.wastagePercent / 100) * input.unitCost * input.orderQuantity;
-  return { fabricPerPiece, costPerPiece, totalFabric, totalCost, wastageFactor, wastageCost };
+  const totalCost = subtotalCostPerPiece * input.orderQuantity;
+  const totalRevenue = fobPerPiece * input.orderQuantity;
+  const totalProfit = totalRevenue - totalCost;
+  const marginPct = totalRevenue > 0 ? (totalProfit / totalRevenue) * 100 : 0;
+
+  const wastageCost =
+    input.consumption * (input.wastagePercent / 100) * input.fabricUnitCost * input.orderQuantity;
+
+  return {
+    fabricPerPiece, fabricCostPerPiece, labourCostPerPiece,
+    dyeingCostPerPiece, transportCostPerPiece, subtotalCostPerPiece,
+    profitMarginPercent, fobPerPiece, profitPerPiece,
+    totalFabric, totalCost, totalRevenue, totalProfit, marginPct, wastageCost,
+  };
 }
 
 /* ------------------------------------------------------------------ */
-/* History entry type (shared)                                         */
+/* 6. Shared types — history & comparison                              */
 /* ------------------------------------------------------------------ */
-export type CalculatorId = "gsm" | "consumption" | "yarn" | "fabric-weight" | "cost";
+export type CalculatorId =
+  | "gsm"
+  | "consumption"
+  | "yarn"
+  | "fabric-weight"
+  | "cost";
 
+/**
+ *  HistoryEntry — `metrics` holds numeric values for analytics aggregation
+ *  (gsm, costPerPiece, totalCost, fabricLength, fabricWeightKg, etc.)
+ */
 export interface HistoryEntry {
   id: string;
   calculator: CalculatorId;
@@ -332,5 +536,6 @@ export interface HistoryEntry {
   summary: string;
   detail: Record<string, string>;
   inputs: Record<string, string>;
+  metrics: Record<string, number>;
   createdAt: number;
 }

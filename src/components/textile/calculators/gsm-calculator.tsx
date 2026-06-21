@@ -5,30 +5,29 @@ import { Scale } from "lucide-react";
 import {
   calculateGsm,
   formatNumber,
-  fromGrams,
+  LENGTH_UNITS,
+  WEIGHT_UNITS,
+  type FabricShape,
+  type HistoryEntry,
   type LengthUnit,
   type WeightUnit,
 } from "@/lib/textile/formulas";
-import { CalculatorShell, Field, NumberWithUnit } from "../calculator-shell";
-import { PrimaryResult, StatRow, ResultGroup } from "../result-display";
+import {
+  checkGsmRealism,
+  detectUnitMistakes,
+  FABRIC_TYPE_GSM,
+} from "@/lib/textile/intelligence";
 import type { Translation } from "@/lib/i18n/translations";
-import type { HistoryEntry } from "@/lib/textile/formulas";
-
-const LENGTH_UNITS = [
-  { value: "m", label: "m" },
-  { value: "cm", label: "cm" },
-  { value: "mm", label: "mm" },
-  { value: "in", label: "in" },
-  { value: "ft", label: "ft" },
-  { value: "yd", label: "yd" },
-];
-const WEIGHT_UNITS = [
-  { value: "g", label: "g" },
-  { value: "kg", label: "kg" },
-  { value: "mg", label: "mg" },
-  { value: "oz", label: "oz" },
-  { value: "lb", label: "lb" },
-];
+import { CalculatorShell } from "../calculator-shell";
+import {
+  AdvisoryList,
+  Field,
+  NumberWithUnit,
+  PrimaryResult,
+  ResultGroup,
+  StatRow,
+} from "../primitives";
+import { AreaDiagram } from "../area-diagram";
 
 interface Props {
   t: Translation;
@@ -45,17 +44,58 @@ export function GsmCalculator({ t, onSave }: Props) {
   const [lengthUnit, setLengthUnit] = React.useState<LengthUnit>("m");
   const [width, setWidth] = React.useState("1");
   const [widthUnit, setWidthUnit] = React.useState<LengthUnit>("m");
+  const [shape, setShape] = React.useState<FabricShape>("rectangular");
+  const [fabricType, setFabricType] = React.useState<string>("");
 
-  const result = React.useMemo(() => {
-    return calculateGsm({
-      weight: parseFloat(weight) || 0,
+  const weightNum = parseFloat(weight) || 0;
+  const lengthNum = parseFloat(length) || 0;
+  const widthNum = parseFloat(width) || 0;
+
+  const result = React.useMemo(
+    () =>
+      calculateGsm({
+        weight: weightNum,
+        weightUnit,
+        length: lengthNum,
+        lengthUnit,
+        width: widthNum,
+        widthUnit,
+        shape,
+      }),
+    [
+      weightNum,
       weightUnit,
-      length: parseFloat(length) || 0,
+      lengthNum,
       lengthUnit,
-      width: parseFloat(width) || 0,
+      widthNum,
       widthUnit,
-    });
-  }, [weight, weightUnit, length, lengthUnit, width, widthUnit]);
+      shape,
+    ]
+  );
+
+  const advisories = React.useMemo(
+    () => [
+      ...checkGsmRealism(result.gsm, fabricType || undefined),
+      ...detectUnitMistakes({
+        width: widthNum,
+        widthUnit,
+        length: lengthNum,
+        lengthUnit,
+        weight: weightNum,
+        weightUnit,
+      }),
+    ],
+    [
+      result.gsm,
+      fabricType,
+      widthNum,
+      widthUnit,
+      lengthNum,
+      lengthUnit,
+      weightNum,
+      weightUnit,
+    ]
+  );
 
   const reset = () => {
     setWeight("50");
@@ -64,11 +104,24 @@ export function GsmCalculator({ t, onSave }: Props) {
     setLengthUnit("m");
     setWidth("1");
     setWidthUnit("m");
+    setShape("rectangular");
+    setFabricType("");
   };
 
-  const saveKey = `${weight}-${weightUnit}-${length}-${lengthUnit}-${width}-${widthUnit}`;
+  const saveKey = JSON.stringify({
+    weight,
+    weightUnit,
+    length,
+    lengthUnit,
+    width,
+    widthUnit,
+    shape,
+    fabricType,
+  });
 
   const handleSave = () => {
+    const fabricLabel =
+      FABRIC_TYPE_GSM.find((f) => f.id === fabricType)?.label ?? fabricType;
     onSave({
       calculator: "gsm",
       title: c.title,
@@ -76,14 +129,45 @@ export function GsmCalculator({ t, onSave }: Props) {
       detail: {
         [c.resultGsm]: `${formatNumber(result.gsm)} g/m²`,
         [c.areaLabel]: `${formatNumber(result.areaM2)} m²`,
-        "Weight (g)": formatNumber(result.weightGrams),
+        [cm.weight]: `${formatNumber(result.weightGrams)} g`,
+        [cm.length]: `${formatNumber(result.lengthM)} m`,
+        [cm.width]: `${formatNumber(result.widthM)} m`,
+        [c.fabricShape]:
+          shape === "rectangular" ? c.rectangular : c.tubular,
+        ...(fabricType ? { [c.fabricType]: fabricLabel } : {}),
       },
       inputs: {
         [c.fabricWeight]: `${weight} ${weightUnit}`,
         [c.fabricLength]: `${length} ${lengthUnit}`,
         [c.fabricWidth]: `${width} ${widthUnit}`,
+        [c.fabricShape]:
+          shape === "rectangular" ? c.rectangular : c.tubular,
+        ...(fabricType ? { [c.fabricType]: fabricLabel } : {}),
+      },
+      metrics: {
+        gsm: result.gsm,
+        area: result.areaM2,
       },
     });
+  };
+
+  const renderShapeButton = (s: FabricShape) => {
+    const active = shape === s;
+    return (
+      <button
+        key={s}
+        type="button"
+        onClick={() => setShape(s)}
+        aria-pressed={active}
+        className={
+          active
+            ? "h-11 flex-1 rounded-md border border-primary bg-primary px-3 text-sm font-medium text-primary-foreground transition-colors"
+            : "h-11 flex-1 rounded-md border border-input bg-background px-3 text-sm font-medium hover:bg-muted transition-colors"
+        }
+      >
+        {s === "rectangular" ? c.rectangular : c.tubular}
+      </button>
+    );
   };
 
   return (
@@ -103,6 +187,7 @@ export function GsmCalculator({ t, onSave }: Props) {
       onReset={reset}
       onSave={handleSave}
       saveKey={saveKey}
+      advisories={<AdvisoryList advisories={advisories} label={cm.advisories} />}
       result={
         <ResultGroup>
           <PrimaryResult
@@ -117,17 +202,17 @@ export function GsmCalculator({ t, onSave }: Props) {
               unit="m²"
             />
             <StatRow
-              label={`${cm.weight} (g)`}
+              label={cm.weight}
               value={formatNumber(result.weightGrams)}
               unit="g"
             />
             <StatRow
-              label={`${cm.length}`}
+              label={cm.length}
               value={formatNumber(result.lengthM)}
               unit="m"
             />
             <StatRow
-              label={`${cm.width}`}
+              label={cm.width}
               value={formatNumber(result.widthM)}
               unit="m"
             />
@@ -142,7 +227,7 @@ export function GsmCalculator({ t, onSave }: Props) {
           unit={weightUnit}
           onUnitChange={(u) => setWeightUnit(u as WeightUnit)}
           units={WEIGHT_UNITS}
-          ariaLabel="fabric weight"
+          ariaLabel={c.fabricWeight}
         />
       </Field>
       <div className="grid gap-4 sm:grid-cols-2">
@@ -153,7 +238,7 @@ export function GsmCalculator({ t, onSave }: Props) {
             unit={lengthUnit}
             onUnitChange={(u) => setLengthUnit(u as LengthUnit)}
             units={LENGTH_UNITS}
-            ariaLabel="fabric length"
+            ariaLabel={c.fabricLength}
           />
         </Field>
         <Field label={c.fabricWidth}>
@@ -163,10 +248,40 @@ export function GsmCalculator({ t, onSave }: Props) {
             unit={widthUnit}
             onUnitChange={(u) => setWidthUnit(u as LengthUnit)}
             units={LENGTH_UNITS}
-            ariaLabel="fabric width"
+            ariaLabel={c.fabricWidth}
           />
         </Field>
       </div>
+      <Field label={c.fabricShape}>
+        <div className="flex gap-2">
+          {renderShapeButton("rectangular")}
+          {renderShapeButton("tubular")}
+        </div>
+      </Field>
+      <Field label={c.fabricType}>
+        <select
+          aria-label={c.fabricType}
+          value={fabricType}
+          onChange={(e) => setFabricType(e.target.value)}
+          className="h-11 w-full rounded-md border border-input bg-transparent px-3 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <option value="">{c.selectFabric}</option>
+          {FABRIC_TYPE_GSM.map((f) => (
+            <option key={f.id} value={f.id}>
+              {f.label} ({f.gsmRange[0]}–{f.gsmRange[1]} g/m²)
+            </option>
+          ))}
+        </select>
+      </Field>
+      {lengthNum > 0 && widthNum > 0 && (
+        <AreaDiagram
+          lengthM={result.lengthM}
+          widthM={result.widthM}
+          shape={shape}
+          labelLength={cm.length}
+          labelWidth={cm.width}
+        />
+      )}
     </CalculatorShell>
   );
 }

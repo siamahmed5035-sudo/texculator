@@ -5,37 +5,45 @@ import { Weight } from "lucide-react";
 import {
   calculateFabricWeight,
   formatNumber,
+  LENGTH_UNITS,
+  type FabricShape,
+  type HistoryEntry,
   type LengthUnit,
   type WeightUnit,
-  type HistoryEntry,
 } from "@/lib/textile/formulas";
-import { CalculatorShell, Field, NumberWithUnit } from "../calculator-shell";
-import { PrimaryResult, StatRow, ResultGroup } from "../result-display";
+import {
+  checkGsmRealism,
+  detectUnitMistakes,
+} from "@/lib/textile/intelligence";
 import type { Translation } from "@/lib/i18n/translations";
-
-const LENGTH_UNITS = [
-  { value: "m", label: "m" },
-  { value: "cm", label: "cm" },
-  { value: "mm", label: "mm" },
-  { value: "in", label: "in" },
-  { value: "ft", label: "ft" },
-  { value: "yd", label: "yd" },
-];
-const OUTPUT_UNITS = [
-  { value: "kg", label: "kg" },
-  { value: "g", label: "g" },
-  { value: "lb", label: "lb" },
-  { value: "oz", label: "oz" },
-];
+import { CalculatorShell } from "../calculator-shell";
+import {
+  AdvisoryList,
+  Field,
+  NumberWithSuffix,
+  NumberWithUnit,
+  PrimaryResult,
+  ResultGroup,
+  StatRow,
+} from "../primitives";
+import { AreaDiagram } from "../area-diagram";
 
 interface Props {
   t: Translation;
   onSave: (entry: Omit<HistoryEntry, "id" | "createdAt">) => void;
 }
 
+const OUTPUT_UNITS: { value: WeightUnit; label: string }[] = [
+  { value: "kg", label: "kg" },
+  { value: "g", label: "g" },
+  { value: "lb", label: "lb" },
+  { value: "oz", label: "oz" },
+];
+
 export function FabricWeightCalculator({ t, onSave }: Props) {
   const c = t.fabricWeight;
   const cm = t.common;
+  const cg = t.gsm;
 
   const [gsm, setGsm] = React.useState("180");
   const [length, setLength] = React.useState("100");
@@ -43,17 +51,48 @@ export function FabricWeightCalculator({ t, onSave }: Props) {
   const [width, setWidth] = React.useState("1.5");
   const [widthUnit, setWidthUnit] = React.useState<LengthUnit>("m");
   const [outputUnit, setOutputUnit] = React.useState<WeightUnit>("kg");
+  const [shape, setShape] = React.useState<FabricShape>("rectangular");
 
-  const result = React.useMemo(() => {
-    return calculateFabricWeight({
-      gsm: parseFloat(gsm) || 0,
-      length: parseFloat(length) || 0,
+  const gsmNum = parseFloat(gsm) || 0;
+  const lengthNum = parseFloat(length) || 0;
+  const widthNum = parseFloat(width) || 0;
+
+  const result = React.useMemo(
+    () =>
+      calculateFabricWeight({
+        gsm: gsmNum,
+        length: lengthNum,
+        lengthUnit,
+        width: widthNum,
+        widthUnit,
+        outputUnit,
+        shape,
+      }),
+    [
+      gsmNum,
+      lengthNum,
       lengthUnit,
-      width: parseFloat(width) || 0,
+      widthNum,
       widthUnit,
       outputUnit,
-    });
-  }, [gsm, length, lengthUnit, width, widthUnit, outputUnit]);
+      shape,
+    ]
+  );
+
+  const advisories = React.useMemo(
+    () => [
+      ...checkGsmRealism(gsmNum),
+      ...detectUnitMistakes({
+        width: widthNum,
+        widthUnit,
+        length: lengthNum,
+        lengthUnit,
+        weight: 0,
+        weightUnit: "g",
+      }),
+    ],
+    [gsmNum, widthNum, widthUnit, lengthNum, lengthUnit]
+  );
 
   const reset = () => {
     setGsm("180");
@@ -62,27 +101,64 @@ export function FabricWeightCalculator({ t, onSave }: Props) {
     setWidth("1.5");
     setWidthUnit("m");
     setOutputUnit("kg");
+    setShape("rectangular");
   };
 
-  const saveKey = `${gsm}-${length}-${lengthUnit}-${width}-${widthUnit}-${outputUnit}`;
+  const saveKey = JSON.stringify({
+    gsm,
+    length,
+    lengthUnit,
+    width,
+    widthUnit,
+    outputUnit,
+    shape,
+  });
 
   const handleSave = () => {
     onSave({
       calculator: "fabric-weight",
       title: c.title,
-      summary: `Weight = ${formatNumber(result.totalWeight)} ${outputUnit}`,
+      summary: `${c.resultWeight} = ${formatNumber(result.totalWeight)} ${outputUnit}`,
       detail: {
         [c.resultWeight]: `${formatNumber(result.totalWeight)} ${outputUnit}`,
+        [cm.weight]: `${formatNumber(result.totalGrams)} g`,
         [cm.area]: `${formatNumber(result.areaM2)} m²`,
-        [cm.gsm]: `${formatNumber(parseFloat(gsm) || 0)} g/m²`,
+        [cm.length]: `${formatNumber(result.lengthM)} m`,
+        [cm.width]: `${formatNumber(result.widthM)} m`,
       },
       inputs: {
         [cm.gsm]: `${gsm} g/m²`,
         [cm.length]: `${length} ${lengthUnit}`,
         [cm.width]: `${width} ${widthUnit}`,
         [c.outputUnit]: outputUnit,
+        [cg.fabricShape]:
+          shape === "rectangular" ? cg.rectangular : cg.tubular,
+      },
+      metrics: {
+        gsm: gsmNum,
+        totalWeight: result.totalWeight,
+        totalGrams: result.totalGrams,
       },
     });
+  };
+
+  const renderShapeButton = (s: FabricShape) => {
+    const active = shape === s;
+    return (
+      <button
+        key={s}
+        type="button"
+        onClick={() => setShape(s)}
+        aria-pressed={active}
+        className={
+          active
+            ? "h-11 flex-1 rounded-md border border-primary bg-primary px-3 text-sm font-medium text-primary-foreground transition-colors"
+            : "h-11 flex-1 rounded-md border border-input bg-background px-3 text-sm font-medium hover:bg-muted transition-colors"
+        }
+      >
+        {s === "rectangular" ? cg.rectangular : cg.tubular}
+      </button>
+    );
   };
 
   return (
@@ -102,6 +178,7 @@ export function FabricWeightCalculator({ t, onSave }: Props) {
       onReset={reset}
       onSave={handleSave}
       saveKey={saveKey}
+      advisories={<AdvisoryList advisories={advisories} label={cm.advisories} />}
       result={
         <ResultGroup>
           <PrimaryResult
@@ -121,12 +198,12 @@ export function FabricWeightCalculator({ t, onSave }: Props) {
               unit="m²"
             />
             <StatRow
-              label={`${cm.length}`}
+              label={cm.length}
               value={formatNumber(result.lengthM)}
               unit="m"
             />
             <StatRow
-              label={`${cm.width}`}
+              label={cm.width}
               value={formatNumber(result.widthM)}
               unit="m"
             />
@@ -135,20 +212,12 @@ export function FabricWeightCalculator({ t, onSave }: Props) {
       }
     >
       <Field label={cm.gsm}>
-        <div className="flex gap-2">
-          <input
-            type="number"
-            inputMode="decimal"
-            value={gsm}
-            onChange={(e) => setGsm(e.target.value)}
-            placeholder="0"
-            aria-label="gsm"
-            className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm transition-colors placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          />
-          <span className="flex h-9 shrink-0 items-center rounded-md border border-input bg-muted px-3 text-sm font-medium text-muted-foreground">
-            g/m²
-          </span>
-        </div>
+        <NumberWithSuffix
+          value={gsm}
+          onValueChange={setGsm}
+          suffix="g/m²"
+          ariaLabel={cm.gsm}
+        />
       </Field>
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label={cm.length}>
@@ -158,7 +227,7 @@ export function FabricWeightCalculator({ t, onSave }: Props) {
             unit={lengthUnit}
             onUnitChange={(u) => setLengthUnit(u as LengthUnit)}
             units={LENGTH_UNITS}
-            ariaLabel="fabric length"
+            ariaLabel={cm.length}
           />
         </Field>
         <Field label={cm.width}>
@@ -168,16 +237,22 @@ export function FabricWeightCalculator({ t, onSave }: Props) {
             unit={widthUnit}
             onUnitChange={(u) => setWidthUnit(u as LengthUnit)}
             units={LENGTH_UNITS}
-            ariaLabel="fabric width"
+            ariaLabel={cm.width}
           />
         </Field>
       </div>
+      <Field label={cg.fabricShape}>
+        <div className="flex gap-2">
+          {renderShapeButton("rectangular")}
+          {renderShapeButton("tubular")}
+        </div>
+      </Field>
       <Field label={c.outputUnit}>
         <select
-          aria-label="output weight unit"
+          aria-label={c.outputUnit}
           value={outputUnit}
           onChange={(e) => setOutputUnit(e.target.value as WeightUnit)}
-          className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="h-11 w-full rounded-md border border-input bg-transparent px-3 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           {OUTPUT_UNITS.map((u) => (
             <option key={u.value} value={u.value}>
@@ -186,6 +261,15 @@ export function FabricWeightCalculator({ t, onSave }: Props) {
           ))}
         </select>
       </Field>
+      {lengthNum > 0 && widthNum > 0 && (
+        <AreaDiagram
+          lengthM={result.lengthM}
+          widthM={result.widthM}
+          shape={shape}
+          labelLength={cm.length}
+          labelWidth={cm.width}
+        />
+      )}
     </CalculatorShell>
   );
 }

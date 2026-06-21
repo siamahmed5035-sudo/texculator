@@ -10,14 +10,35 @@ import {
   type GarmentDimensions,
   type HistoryEntry,
 } from "@/lib/textile/formulas";
-import { CalculatorShell, Field } from "../calculator-shell";
-import { PrimaryResult, StatRow, ResultGroup } from "../result-display";
+import {
+  suggestYarnForGarment,
+  checkGsmRealism,
+  type Advisory,
+} from "@/lib/textile/intelligence";
+import { CalculatorShell } from "../calculator-shell";
+import {
+  GlassCard,
+  PrimaryResult,
+  StatRow,
+  ResultGroup,
+  AdvisoryList,
+  Field,
+  NumberWithSuffix,
+} from "../primitives";
 import type { Translation } from "@/lib/i18n/translations";
 
 interface Props {
   t: Translation;
   onSave: (entry: Omit<HistoryEntry, "id" | "createdAt">) => void;
 }
+
+const GARMENT_TYPES: GarmentType[] = [
+  "tshirt",
+  "polo",
+  "hoodie",
+  "pants",
+  "custom",
+];
 
 export function ConsumptionCalculator({ t, onSave }: Props) {
   const c = t.consumption;
@@ -31,7 +52,9 @@ export function ConsumptionCalculator({ t, onSave }: Props) {
   const [hemAllowance, setHemAllowance] = React.useState("2");
   const [fabricWidth, setFabricWidth] = React.useState("180");
   const [gsm, setGsm] = React.useState("160");
-  const [wastage, setWastage] = React.useState("5");
+  const [shrinkage, setShrinkage] = React.useState("3");
+  const [cuttingWastage, setCuttingWastage] = React.useState("5");
+  const [endWastage, setEndWastage] = React.useState("3");
 
   const applyPreset = (type: GarmentType) => {
     setGarmentType(type);
@@ -50,15 +73,43 @@ export function ConsumptionCalculator({ t, onSave }: Props) {
       sleeveLength: parseFloat(sleeveLength) || 0,
       sleeveWidth: parseFloat(sleeveWidth) || 0,
       hemAllowance: parseFloat(hemAllowance) || 0,
+      hoodAreaCm2: garmentType === "hoodie" ? 1400 : 0,
     };
     return calculateConsumption({
       garmentType,
       dimensions,
       fabricWidth: parseFloat(fabricWidth) || 0,
       gsm: parseFloat(gsm) || 0,
-      wastagePercent: parseFloat(wastage) || 0,
+      shrinkagePercent: parseFloat(shrinkage) || 0,
+      cuttingWastagePercent: parseFloat(cuttingWastage) || 0,
+      endWastagePercent: parseFloat(endWastage) || 0,
     });
-  }, [bodyLength, chestWidth, sleeveLength, sleeveWidth, hemAllowance, fabricWidth, gsm, wastage, garmentType]);
+  }, [
+    garmentType,
+    bodyLength,
+    chestWidth,
+    sleeveLength,
+    sleeveWidth,
+    hemAllowance,
+    fabricWidth,
+    gsm,
+    shrinkage,
+    cuttingWastage,
+    endWastage,
+  ]);
+
+  const advisories = React.useMemo<Advisory[]>(() => {
+    const out: Advisory[] = [];
+    const suggestion = suggestYarnForGarment(garmentType);
+    out.push({
+      id: "yarn-suggest",
+      severity: "info",
+      title: "Suggested yarn range",
+      message: `${suggestion.note} Ne ${suggestion.neRange[0]}-${suggestion.neRange[1]} (Tex ${suggestion.texRange[0]}-${suggestion.texRange[1]})`,
+    });
+    out.push(...checkGsmRealism(parseFloat(gsm) || 0));
+    return out;
+  }, [garmentType, gsm]);
 
   const reset = () => {
     setGarmentType("tshirt");
@@ -69,10 +120,12 @@ export function ConsumptionCalculator({ t, onSave }: Props) {
     setHemAllowance("2");
     setFabricWidth("180");
     setGsm("160");
-    setWastage("5");
+    setShrinkage("3");
+    setCuttingWastage("5");
+    setEndWastage("3");
   };
 
-  const saveKey = `${garmentType}-${bodyLength}-${chestWidth}-${sleeveLength}-${sleeveWidth}-${hemAllowance}-${fabricWidth}-${gsm}-${wastage}`;
+  const saveKey = `${garmentType}-${bodyLength}-${chestWidth}-${sleeveLength}-${sleeveWidth}-${hemAllowance}-${fabricWidth}-${gsm}-${shrinkage}-${cuttingWastage}-${endWastage}`;
 
   const handleSave = () => {
     onSave({
@@ -83,41 +136,30 @@ export function ConsumptionCalculator({ t, onSave }: Props) {
         [c.resultLength]: `${formatNumber(result.fabricLengthM)} m`,
         [c.resultWeight]: `${formatNumber(result.fabricWeightKg)} kg`,
         [c.totalArea]: `${formatNumber(result.totalAreaM2)} m²`,
+        [c.shrinkageExtra]: `${formatNumber(result.shrinkageExtraCm2)} cm²`,
+        [c.cuttingExtra]: `${formatNumber(result.cuttingExtraCm2)} cm²`,
+        [c.endExtra]: `${formatNumber(result.endExtraCm2)} cm²`,
       },
       inputs: {
         [cm.garmentType]: GARMENT_PRESETS[garmentType].label,
         [c.bodyLength]: `${bodyLength} cm`,
         [c.chestWidth]: `${chestWidth} cm`,
+        [c.sleeveLength]: `${sleeveLength} cm`,
+        [c.sleeveWidth]: `${sleeveWidth} cm`,
+        [c.hemAllowance]: `${hemAllowance} cm`,
         [cm.fabricWidth]: `${fabricWidth} cm`,
         [cm.gsm]: `${gsm} g/m²`,
-        [cm.wastage]: `${wastage}%`,
+        [c.shrinkage]: `${shrinkage}%`,
+        [c.cuttingWastage]: `${cuttingWastage}%`,
+        [c.endWastage]: `${endWastage}%`,
+      },
+      metrics: {
+        gsm: parseFloat(gsm) || 0,
+        fabricLength: result.fabricLengthM,
+        fabricWeightKg: result.fabricWeightKg,
       },
     });
   };
-
-  const numInput = (
-    val: string,
-    set: (v: string) => void,
-    label: string,
-    unit = "cm"
-  ) => (
-    <Field label={label}>
-      <div className="flex gap-2">
-        <input
-          type="number"
-          inputMode="decimal"
-          value={val}
-          onChange={(e) => set(e.target.value)}
-          placeholder="0"
-          aria-label={label}
-          className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm transition-colors placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        />
-        <span className="flex h-9 shrink-0 items-center rounded-md border border-input bg-muted px-3 text-sm font-medium text-muted-foreground">
-          {unit}
-        </span>
-      </div>
-    </Field>
-  );
 
   return (
     <CalculatorShell
@@ -136,6 +178,9 @@ export function ConsumptionCalculator({ t, onSave }: Props) {
       onReset={reset}
       onSave={handleSave}
       saveKey={saveKey}
+      advisories={
+        <AdvisoryList advisories={advisories} label={cm.advisories} />
+      }
       result={
         <ResultGroup>
           <PrimaryResult
@@ -156,27 +201,52 @@ export function ConsumptionCalculator({ t, onSave }: Props) {
               unit="cm²"
             />
             <StatRow
+              label={c.fabricArea}
+              value={formatNumber(result.fabricAreaCm2)}
+              unit="cm²"
+            />
+            <StatRow
               label={c.totalArea}
               value={formatNumber(result.totalAreaM2)}
               unit="m²"
             />
-            <StatRow
-              label={`${cm.wastage} factor`}
-              value={formatNumber(result.wastageFactor, 3)}
-            />
           </div>
+
+          <GlassCard className="border-l-4 border-l-amber-500/60 p-3">
+            <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              {c.breakdown}
+            </p>
+            <div className="space-y-1">
+              <StatRow
+                label={c.shrinkageExtra}
+                value={formatNumber(result.shrinkageExtraCm2)}
+                unit="cm²"
+              />
+              <StatRow
+                label={c.cuttingExtra}
+                value={formatNumber(result.cuttingExtraCm2)}
+                unit="cm²"
+              />
+              <StatRow
+                label={c.endExtra}
+                value={formatNumber(result.endExtraCm2)}
+                unit="cm²"
+              />
+            </div>
+          </GlassCard>
         </ResultGroup>
       }
     >
       <Field label={cm.garmentType}>
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-          {(Object.keys(GARMENT_PRESETS) as GarmentType[]).map((gt) => (
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+          {GARMENT_TYPES.map((gt) => (
             <button
               key={gt}
               type="button"
               onClick={() => applyPreset(gt)}
+              aria-pressed={garmentType === gt}
               className={
-                "rounded-md border px-3 py-2 text-xs font-medium transition-colors " +
+                "h-11 rounded-md border px-3 text-xs font-medium transition-colors " +
                 (garmentType === gt
                   ? "border-primary bg-primary text-primary-foreground"
                   : "border-input bg-background hover:bg-muted")
@@ -189,17 +259,94 @@ export function ConsumptionCalculator({ t, onSave }: Props) {
       </Field>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {numInput(bodyLength, setBodyLength, c.bodyLength)}
-        {numInput(chestWidth, setChestWidth, c.chestWidth)}
-        {numInput(hemAllowance, setHemAllowance, c.hemAllowance)}
-        {numInput(sleeveLength, setSleeveLength, c.sleeveLength)}
-        {numInput(sleeveWidth, setSleeveWidth, c.sleeveWidth)}
-        {numInput(fabricWidth, setFabricWidth, cm.fabricWidth)}
+        <Field label={c.bodyLength}>
+          <NumberWithSuffix
+            value={bodyLength}
+            onValueChange={setBodyLength}
+            suffix="cm"
+            ariaLabel={c.bodyLength}
+          />
+        </Field>
+        <Field label={c.chestWidth}>
+          <NumberWithSuffix
+            value={chestWidth}
+            onValueChange={setChestWidth}
+            suffix="cm"
+            ariaLabel={c.chestWidth}
+          />
+        </Field>
+        <Field label={c.hemAllowance}>
+          <NumberWithSuffix
+            value={hemAllowance}
+            onValueChange={setHemAllowance}
+            suffix="cm"
+            ariaLabel={c.hemAllowance}
+          />
+        </Field>
+        <Field label={c.sleeveLength}>
+          <NumberWithSuffix
+            value={sleeveLength}
+            onValueChange={setSleeveLength}
+            suffix="cm"
+            ariaLabel={c.sleeveLength}
+          />
+        </Field>
+        <Field label={c.sleeveWidth}>
+          <NumberWithSuffix
+            value={sleeveWidth}
+            onValueChange={setSleeveWidth}
+            suffix="cm"
+            ariaLabel={c.sleeveWidth}
+          />
+        </Field>
+        <Field label={cm.fabricWidth}>
+          <NumberWithSuffix
+            value={fabricWidth}
+            onValueChange={setFabricWidth}
+            suffix="cm"
+            ariaLabel={cm.fabricWidth}
+          />
+        </Field>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2">
-        {numInput(gsm, setGsm, cm.gsm, "g/m²")}
-        {numInput(wastage, setWastage, cm.wastage, "%")}
+      <div className="rounded-lg border border-dashed border-border bg-muted/20 p-4">
+        <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+          {cm.details}
+        </p>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <Field label={cm.gsm}>
+            <NumberWithSuffix
+              value={gsm}
+              onValueChange={setGsm}
+              suffix="g/m²"
+              ariaLabel={cm.gsm}
+            />
+          </Field>
+          <Field label={c.shrinkage}>
+            <NumberWithSuffix
+              value={shrinkage}
+              onValueChange={setShrinkage}
+              suffix="%"
+              ariaLabel={c.shrinkage}
+            />
+          </Field>
+          <Field label={c.cuttingWastage}>
+            <NumberWithSuffix
+              value={cuttingWastage}
+              onValueChange={setCuttingWastage}
+              suffix="%"
+              ariaLabel={c.cuttingWastage}
+            />
+          </Field>
+          <Field label={c.endWastage}>
+            <NumberWithSuffix
+              value={endWastage}
+              onValueChange={setEndWastage}
+              suffix="%"
+              ariaLabel={c.endWastage}
+            />
+          </Field>
+        </div>
       </div>
     </CalculatorShell>
   );

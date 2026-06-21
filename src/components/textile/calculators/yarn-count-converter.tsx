@@ -1,16 +1,26 @@
 "use client";
 
 import * as React from "react";
-import { GitCompareArrows } from "lucide-react";
+import { GitCompareArrows, Info } from "lucide-react";
 import {
   convertYarnCount,
   formatNumber,
+  spinnerNote,
   YARN_SYSTEMS,
+  YARN_FEEL,
   type YarnCountSystem,
+  type YarnFeelCategory,
   type HistoryEntry,
 } from "@/lib/textile/formulas";
-import { CalculatorShell, Field } from "../calculator-shell";
-import { PrimaryResult, StatRow, ResultGroup } from "../result-display";
+import { checkYarnRealism, type Advisory } from "@/lib/textile/intelligence";
+import { CalculatorShell } from "../calculator-shell";
+import {
+  GlassCard,
+  PrimaryResult,
+  ResultGroup,
+  AdvisoryList,
+  Field,
+} from "../primitives";
 import type { Translation } from "@/lib/i18n/translations";
 
 interface Props {
@@ -18,16 +28,44 @@ interface Props {
   onSave: (entry: Omit<HistoryEntry, "id" | "createdAt">) => void;
 }
 
+const FEEL_BORDER: Record<YarnFeelCategory, string> = {
+  "ultra-fine": "border-l-sky-500",
+  fine: "border-l-emerald-500",
+  medium: "border-l-amber-500",
+  "medium-coarse": "border-l-orange-500",
+  coarse: "border-l-rose-500",
+  "very-coarse": "border-l-violet-500",
+};
+
+const FEEL_ACCENT: Record<YarnFeelCategory, string> = {
+  "ultra-fine": "text-sky-600 dark:text-sky-400",
+  fine: "text-emerald-600 dark:text-emerald-400",
+  medium: "text-amber-600 dark:text-amber-400",
+  "medium-coarse": "text-orange-600 dark:text-orange-400",
+  coarse: "text-rose-600 dark:text-rose-400",
+  "very-coarse": "text-violet-600 dark:text-violet-400",
+};
+
 export function YarnCountConverter({ t, onSave }: Props) {
   const c = t.yarn;
   const cm = t.common;
 
   const [value, setValue] = React.useState("30");
-  const [fromSystem, setFromSystem] = React.useState<YarnCountSystem>("Ne");
+  const [fromSystem, setFromSystem] =
+    React.useState<YarnCountSystem>("Ne");
 
   const result = React.useMemo(() => {
     return convertYarnCount(parseFloat(value) || 0, fromSystem);
   }, [value, fromSystem]);
+
+  const advisories = React.useMemo<Advisory[]>(() => {
+    return checkYarnRealism(parseFloat(value) || 0, fromSystem);
+  }, [value, fromSystem]);
+
+  const feelInfo = YARN_FEEL[result.feel];
+  const note = spinnerNote(result.Tex);
+
+  const otherSystems = YARN_SYSTEMS.filter((s) => s.value !== fromSystem);
 
   const reset = () => {
     setValue("30");
@@ -46,15 +84,20 @@ export function YarnCountConverter({ t, onSave }: Props) {
         Nm: formatNumber(result.Nm),
         Tex: formatNumber(result.Tex),
         Denier: formatNumber(result.Denier),
+        [c.feelCategory]: feelInfo.label,
       },
       inputs: {
         [c.inputValue]: `${value} ${fromSystem}`,
+        [c.inputSystem]: fromSystem,
+      },
+      metrics: {
+        Ne: result.Ne,
+        Nm: result.Nm,
+        Tex: result.Tex,
+        Denier: result.Denier,
       },
     });
   };
-
-  // The "primary" result is whichever system is NOT the input
-  const otherSystems = YARN_SYSTEMS.filter((s) => s.value !== fromSystem);
 
   return (
     <CalculatorShell
@@ -73,21 +116,64 @@ export function YarnCountConverter({ t, onSave }: Props) {
       onReset={reset}
       onSave={handleSave}
       saveKey={saveKey}
+      advisories={
+        <AdvisoryList advisories={advisories} label={cm.advisories} />
+      }
       result={
         <ResultGroup>
-          {otherSystems.map((s) => (
+          {otherSystems.map((s, idx) => (
             <PrimaryResult
               key={s.value}
               label={`${s.value} · ${s.fullName}`}
               value={formatNumber(result[s.value])}
-              accent={s.value === otherSystems[0].value}
+              accent={idx === 0}
             />
           ))}
-          <div className="rounded-lg border border-dashed bg-muted/30 p-3">
+
+          <div className="rounded-lg border border-dashed border-border bg-muted/30 p-3">
             <p className="mb-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">
-              {t.common.value} ({fromSystem})
+              {cm.value} ({fromSystem})
             </p>
-            <p className="font-mono text-lg font-bold text-foreground">{formatNumber(parseFloat(value) || 0)}</p>
+            <div className="flex items-baseline gap-1.5">
+              <span className="font-mono text-lg font-bold tabular-nums text-foreground">
+                {formatNumber(parseFloat(value) || 0)}
+              </span>
+              <span className="text-sm font-medium text-muted-foreground">
+                {fromSystem}
+              </span>
+            </div>
+          </div>
+
+          <GlassCard
+            className={`border border-border border-l-4 p-4 ${FEEL_BORDER[result.feel]}`}
+          >
+            <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              {c.feelCategory}
+            </p>
+            <p
+              className={`text-base font-bold ${FEEL_ACCENT[result.feel]}`}
+            >
+              {feelInfo.label}
+            </p>
+            <p className="mt-1 text-sm text-foreground/90">
+              {feelInfo.description}
+            </p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              <span className="font-medium">{t.common.details}:</span>{" "}
+              {feelInfo.uses}
+            </p>
+          </GlassCard>
+
+          <div className="flex items-start gap-2 rounded-lg border border-border bg-muted/30 p-3">
+            <Info className="mt-0.5 size-4 shrink-0 text-primary" />
+            <div className="min-w-0">
+              <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                {c.spinnerNote}
+              </p>
+              <p className="mt-0.5 text-xs leading-relaxed text-foreground/80">
+                {note}
+              </p>
+            </div>
           </div>
         </ResultGroup>
       }
@@ -100,16 +186,16 @@ export function YarnCountConverter({ t, onSave }: Props) {
             value={value}
             onChange={(e) => setValue(e.target.value)}
             placeholder="0"
-            aria-label="yarn count value"
-            className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm transition-colors placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            aria-label={c.inputValue}
+            className="flex h-11 w-full rounded-md border border-input bg-transparent px-3 py-1 text-base shadow-sm transition-colors placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"
           />
         </Field>
         <Field label={c.inputSystem}>
           <select
-            aria-label="source yarn system"
+            aria-label={c.inputSystem}
             value={fromSystem}
             onChange={(e) => setFromSystem(e.target.value as YarnCountSystem)}
-            className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="flex h-11 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             {YARN_SYSTEMS.map((s) => (
               <option key={s.value} value={s.value}>
@@ -118,22 +204,6 @@ export function YarnCountConverter({ t, onSave }: Props) {
             ))}
           </select>
         </Field>
-      </div>
-
-      <div className="rounded-lg border bg-muted/30 p-3">
-        <p className="mb-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">
-          {c.convertedValues}
-        </p>
-        <div className="grid grid-cols-2 gap-x-4 gap-y-1 sm:grid-cols-4">
-          {YARN_SYSTEMS.map((s) => (
-            <div key={s.value} className="py-1">
-              <p className="text-xs text-muted-foreground">{s.label}</p>
-              <p className="font-mono text-base font-semibold text-foreground">
-                {formatNumber(result[s.value])}
-              </p>
-            </div>
-          ))}
-        </div>
       </div>
     </CalculatorShell>
   );
