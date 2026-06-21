@@ -31,12 +31,35 @@ interface AppState {
   setComparison: (slot: "A" | "B", entry: HistoryEntry | null) => void;
   clearComparison: () => void;
 
+  // AI assistant
+  assistantOpen: boolean;
+  setAssistantOpen: (v: boolean) => void;
+  toggleAssistant: () => void;
+  assistantMessages: AssistantMessage[];
+  addAssistantMessage: (m: AssistantMessage) => void;
+  clearAssistantMessages: () => void;
+
+  // command palette
+  commandPaletteOpen: boolean;
+  setCommandPaletteOpen: (v: boolean) => void;
+  toggleCommandPalette: () => void;
+
   // settings
   sidebarCollapsed: boolean;
   toggleSidebar: () => void;
   setSidebarCollapsed: (v: boolean) => void;
   highContrast: boolean;
   toggleHighContrast: () => void;
+}
+
+export interface AssistantMessage {
+  id: string;
+  role: "user" | "assistant";
+  content: string;
+  timestamp: number;
+  intent?: string;
+  suggestedAction?: { type: string; payload?: Record<string, unknown> } | null;
+  source?: "llm" | "local";
 }
 
 const MAX_HISTORY = 200;
@@ -87,6 +110,21 @@ export const useAppStore = create<AppState>()(
         ),
       clearComparison: () => set({ comparisonA: null, comparisonB: null }),
 
+      // ---- AI assistant ----
+      assistantOpen: false,
+      setAssistantOpen: (v) => set({ assistantOpen: v }),
+      toggleAssistant: () => set((s) => ({ assistantOpen: !s.assistantOpen })),
+      assistantMessages: [],
+      addAssistantMessage: (m) =>
+        set((s) => ({ assistantMessages: [...s.assistantMessages, m].slice(-50) })),
+      clearAssistantMessages: () => set({ assistantMessages: [] }),
+
+      // ---- command palette ----
+      commandPaletteOpen: false,
+      setCommandPaletteOpen: (v) => set({ commandPaletteOpen: v }),
+      toggleCommandPalette: () =>
+        set((s) => ({ commandPaletteOpen: !s.commandPaletteOpen })),
+
       // ---- settings ----
       sidebarCollapsed: false,
       toggleSidebar: () =>
@@ -105,6 +143,8 @@ export const useAppStore = create<AppState>()(
         comparisonB: s.comparisonB,
         sidebarCollapsed: s.sidebarCollapsed,
         highContrast: s.highContrast,
+        assistantMessages: s.assistantMessages,
+        assistantOpen: s.assistantOpen,
       }),
     }
   )

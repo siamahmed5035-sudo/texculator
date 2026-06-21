@@ -516,19 +516,130 @@ export function calculateCost(input: CostInput): CostResult {
 }
 
 /* ------------------------------------------------------------------ */
-/* 6. Shared types — history & comparison                              */
+/* 6. Production Planning (bulk order with size ratio)                 */
+/* ------------------------------------------------------------------ */
+/**
+ *  Size ratio production planning.
+ *
+ *  A size ratio like S:M:L:XL = 1:2:2:1 means every 6 garments = 1S+2M+2L+1XL.
+ *  Total order quantity is split across sizes proportionally.
+ *
+ *  Fabric per piece can vary slightly by size; we compute weighted average.
+ *
+ *  Cutting efficiency = marker efficiency × layer utilisation.
+ *    Typically 80–88% for knit, 85–92% for woven.
+ *
+ *  Production timeline (days) = max(cuttingDays, sewingDays, finishingDays)
+ *    where each = (quantity / dailyCapacity) + setupDays
+ */
+export interface SizeRatioEntry {
+  size: string;
+  ratio: number;
+  consumptionPerPiece: number; // kg per piece for THIS size
+}
+
+export interface ProductionPlanInput {
+  orderQuantity: number;
+  sizeRatio: SizeRatioEntry[];
+  gsm: number;
+  fabricWidthCm: number;
+  wastagePercent: number;
+  cuttingEfficiencyPercent: number; // marker+layer, e.g. 85
+  /** daily capacity per line */
+  cuttingCapacityPerDay: number;
+  sewingCapacityPerDay: number;
+  finishingCapacityPerDay: number;
+  setupDays: number;
+  fabricCostPerKg: number;
+}
+
+export interface ProductionPlanResult {
+  totalRatio: number;
+  sizeBreakdown: { size: string; ratio: number; quantity: number; fabricKg: number }[];
+  totalFabricKg: number;            // net (no wastage)
+  totalFabricWithWastageKg: number; // gross
+  wastageKg: number;
+  fabricCost: number;
+  avgConsumptionPerPieceKg: number;
+  cuttingEfficiencyPercent: number;
+  effectiveFabricKg: number;        // after efficiency loss
+  cuttingDays: number;
+  sewingDays: number;
+  finishingDays: number;
+  totalDays: number;
+  dailyOutput: number;              // pieces/day (bottleneck)
+  bottleneck: "cutting" | "sewing" | "finishing";
+}
+
+export function calculateProductionPlan(input: ProductionPlanInput): ProductionPlanResult {
+  const totalRatio = input.sizeRatio.reduce((s, r) => s + r.ratio, 0);
+
+  // weighted average consumption per piece
+  const weightedConsumption =
+    totalRatio > 0
+      ? input.sizeRatio.reduce((s, r) => s + r.consumptionPerPiece * r.ratio, 0) / totalRatio
+      : 0;
+
+  const sizeBreakdown = input.sizeRatio.map((r) => {
+    const quantity = totalRatio > 0 ? Math.round((r.ratio / totalRatio) * input.orderQuantity) : 0;
+    const fabricKg = quantity * r.consumptionPerPiece;
+    return { size: r.size, ratio: r.ratio, quantity, fabricKg };
+  });
+
+  const totalFabricKg = sizeBreakdown.reduce((s, x) => s + x.fabricKg, 0);
+  const wastageFactor = 1 + input.wastagePercent / 100;
+  const totalFabricWithWastageKg = totalFabricKg * wastageFactor;
+  const wastageKg = totalFabricWithWastageKg - totalFabricKg;
+
+  // cutting efficiency reduces usable fabric
+  const effFactor = input.cuttingEfficiencyPercent / 100;
+  const effectiveFabricKg = effFactor > 0 ? totalFabricWithWastageKg / effFactor : totalFabricWithWastageKg;
+
+  const fabricCost = effectiveFabricKg * input.fabricCostPerKg;
+
+  const cuttingDays = Math.ceil(input.orderQuantity / Math.max(1, input.cuttingCapacityPerDay)) + input.setupDays;
+  const sewingDays = Math.ceil(input.orderQuantity / Math.max(1, input.sewingCapacityPerDay)) + input.setupDays;
+  const finishingDays = Math.ceil(input.orderQuantity / Math.max(1, input.finishingCapacityPerDay)) + input.setupDays;
+  const totalDays = Math.max(cuttingDays, sewingDays, finishingDays);
+
+  const bottleneck =
+    cuttingDays >= sewingDays && cuttingDays >= finishingDays
+      ? "cutting"
+      : sewingDays >= finishingDays
+      ? "sewing"
+      : "finishing";
+  const dailyOutput = totalDays > 0 ? input.orderQuantity / totalDays : 0;
+
+  return {
+    totalRatio,
+    sizeBreakdown,
+    totalFabricKg,
+    totalFabricWithWastageKg,
+    wastageKg,
+    fabricCost,
+    avgConsumptionPerPieceKg: weightedConsumption,
+    cuttingEfficiencyPercent: input.cuttingEfficiencyPercent,
+    effectiveFabricKg,
+    cuttingDays,
+    sewingDays,
+    finishingDays,
+    totalDays,
+    dailyOutput,
+    bottleneck,
+  };
+}
+
+/* ------------------------------------------------------------------ */
+/* 7. Shared types — history & comparison                              */
 /* ------------------------------------------------------------------ */
 export type CalculatorId =
   | "gsm"
   | "consumption"
   | "yarn"
   | "fabric-weight"
-  | "cost";
+  | "cost"
+  | "production";
 
-/**
- *  HistoryEntry — `metrics` holds numeric values for analytics aggregation
- *  (gsm, costPerPiece, totalCost, fabricLength, fabricWeightKg, etc.)
- */
 export interface HistoryEntry {
   id: string;
   calculator: CalculatorId;
@@ -539,3 +650,4 @@ export interface HistoryEntry {
   metrics: Record<string, number>;
   createdAt: number;
 }
+
