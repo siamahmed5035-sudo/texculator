@@ -21,6 +21,8 @@ import {
   NumberWithSuffix,
 } from "../primitives";
 import type { Translation } from "@/lib/i18n/translations";
+import { validatePositiveNumber, isValidResult } from "@/lib/textile/validators";
+import { SafeResultDisplay } from "../validated-components";
 
 interface Props {
   t: Translation;
@@ -90,6 +92,12 @@ export function CostCalculator({ t, onSave }: Props) {
       profitMargin,
     ]
   );
+
+  // Validation
+  const costValid = validatePositiveNumber(fabricUnitCost, c.fabricUnitCost);
+  const consValid = validatePositiveNumber(consumption, c.consumption);
+  const qtyValid = validatePositiveNumber(quantity, cm.quantity);
+  const calcValid = costValid.isValid && consValid.isValid && qtyValid.isValid && isValidResult(result.fobPerPiece);
 
   const reset = () => {
     setCostBasis("perKg");
@@ -221,6 +229,7 @@ export function CostCalculator({ t, onSave }: Props) {
         </Button>
       }
       result={
+        <SafeResultDisplay isValid={calcValid}>
         <ResultGroup>
           <PrimaryResult
             label={c.resultFob}
@@ -307,6 +316,7 @@ export function CostCalculator({ t, onSave }: Props) {
             />
           </div>
         </ResultGroup>
+        </SafeResultDisplay>
       }
     >
       {/* Cost basis + currency */}

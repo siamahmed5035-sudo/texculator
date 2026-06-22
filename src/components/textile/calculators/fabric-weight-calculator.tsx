@@ -16,6 +16,8 @@ import {
   detectUnitMistakes,
 } from "@/lib/textile/intelligence";
 import type { Translation } from "@/lib/i18n/translations";
+import { validatePositiveNumber, isValidResult } from "@/lib/textile/validators";
+import { SafeResultDisplay } from "../validated-components";
 import { CalculatorShell } from "../calculator-shell";
 import {
   AdvisoryList,
@@ -93,6 +95,12 @@ export function FabricWeightCalculator({ t, onSave }: Props) {
     ],
     [gsmNum, widthNum, widthUnit, lengthNum, lengthUnit]
   );
+
+  // Validation
+  const gsmValid = validatePositiveNumber(gsm, cm.gsm);
+  const lengthValid = validatePositiveNumber(length, cm.length);
+  const widthValid = validatePositiveNumber(width, cm.width);
+  const calcValid = gsmValid.isValid && lengthValid.isValid && widthValid.isValid && isValidResult(result.totalGrams);
 
   const reset = () => {
     setGsm("180");
@@ -180,6 +188,7 @@ export function FabricWeightCalculator({ t, onSave }: Props) {
       saveKey={saveKey}
       advisories={<AdvisoryList advisories={advisories} label={cm.advisories} />}
       result={
+        <SafeResultDisplay isValid={calcValid}>
         <ResultGroup>
           <PrimaryResult
             label={c.resultWeight}
@@ -209,6 +218,7 @@ export function FabricWeightCalculator({ t, onSave }: Props) {
             />
           </div>
         </ResultGroup>
+        </SafeResultDisplay>
       }
     >
       <Field label={cm.gsm}>

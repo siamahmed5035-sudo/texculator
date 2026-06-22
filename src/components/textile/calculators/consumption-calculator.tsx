@@ -26,6 +26,8 @@ import {
   NumberWithSuffix,
 } from "../primitives";
 import type { Translation } from "@/lib/i18n/translations";
+import { validatePositiveNumber, isValidResult } from "@/lib/textile/validators";
+import { SafeResultDisplay } from "../validated-components";
 
 interface Props {
   t: Translation;
@@ -111,6 +113,13 @@ export function ConsumptionCalculator({ t, onSave }: Props) {
     return out;
   }, [garmentType, gsm]);
 
+  // Validation
+  const gsmValidCalc = validatePositiveNumber(gsm, cm.gsm);
+  const fabricWidthValid = validatePositiveNumber(fabricWidth, cm.fabricWidth);
+  const bodyLengthValid = validatePositiveNumber(bodyLength, c.bodyLength);
+  const chestWidthValid = validatePositiveNumber(chestWidth, c.chestWidth);
+  const calcValid = gsmValidCalc.isValid && fabricWidthValid.isValid && bodyLengthValid.isValid && chestWidthValid.isValid && isValidResult(result.fabricLengthM);
+
   const reset = () => {
     setGarmentType("tshirt");
     setBodyLength("70");
@@ -182,6 +191,7 @@ export function ConsumptionCalculator({ t, onSave }: Props) {
         <AdvisoryList advisories={advisories} label={cm.advisories} />
       }
       result={
+        <SafeResultDisplay isValid={calcValid}>
         <ResultGroup>
           <PrimaryResult
             label={c.resultLength}
@@ -235,6 +245,7 @@ export function ConsumptionCalculator({ t, onSave }: Props) {
             </div>
           </GlassCard>
         </ResultGroup>
+        </SafeResultDisplay>
       }
     >
       <Field label={cm.garmentType}>

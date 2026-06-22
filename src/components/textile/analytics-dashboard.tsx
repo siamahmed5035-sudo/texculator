@@ -293,7 +293,12 @@ export function AnalyticsDashboard({ t, onNavigate }: Props) {
           <span className="flex size-7 items-center justify-center rounded-md bg-primary/10 text-primary"><Lightbulb className="size-4" /></span>
           <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">{t.analytics.predictiveSuggestions}</h2>
         </div>
-        {suggestions.length === 0 ? (
+        {a.totalAllTime < 3 ? (
+          <div className="flex items-center gap-2 rounded-lg border border-sky-500/30 bg-sky-500/5 px-3 py-3 text-sky-700 dark:text-sky-300">
+            <Info className="size-4 text-sky-500" />
+            <p className="text-sm">Collect more data (at least 3 calculations) for predictive insights.</p>
+          </div>
+        ) : suggestions.length === 0 ? (
           <div className="flex items-center gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/5 px-3 py-3 text-emerald-700 dark:text-emerald-300">
             <CheckCircle2 className="size-4 text-emerald-500" />
             <p className="text-sm">No alerts — your metrics look healthy.</p>

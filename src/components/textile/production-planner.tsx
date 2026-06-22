@@ -27,6 +27,8 @@ import {
   NumberWithSuffix,
 } from "./primitives";
 import type { Translation } from "@/lib/i18n/translations";
+import { validatePositiveNumber, validatePercentage, validateEfficiency, validateSizeRow, isValidResult, safeParseFloat } from "@/lib/textile/validators";
+import { SafeResultDisplay } from "./validated-components";
 
 interface Props {
   t: Translation;
@@ -107,6 +109,19 @@ export function ProductionPlanner({ t }: Props) {
     setupDays,
     fabricCostPerKg,
   ]);
+
+  // Validation
+  const qtyValid = validatePositiveNumber(orderQuantity, p.orderQuantity);
+  const gsmValid = validatePositiveNumber(gsm, p.gsm);
+  const widthValid = validatePositiveNumber(fabricWidth, p.fabricWidth);
+  const wastageValid = validatePercentage(wastage, cm.wastage, 0, 100);
+  const efficiencyValid = validateEfficiency(cuttingEfficiency);
+  const allInputsValid = qtyValid.isValid && gsmValid.isValid && widthValid.isValid && wastageValid.isValid && efficiencyValid.isValid;
+  const rowValidations = rows.map((r) => validateSizeRow(r));
+  const allRowsValid = rowValidations.every((v) => v.rowValid);
+  const totalRatio = rows.reduce((s, r) => s + safeParseFloat(r.ratio), 0);
+  const ratioSumValid = totalRatio > 0;
+  const calcValid = allInputsValid && allRowsValid && ratioSumValid && isValidResult(result.totalFabricKg);
 
   const handleExport = () => {
     exportProductionSheet({
@@ -302,6 +317,7 @@ export function ProductionPlanner({ t }: Props) {
 
         {/* RIGHT: Result */}
         <div className="space-y-4">
+          <SafeResultDisplay isValid={calcValid}>
           <div className="grid gap-3 sm:grid-cols-3">
             <PrimaryResult
               label={p.totalFabricWastage}
@@ -377,6 +393,7 @@ export function ProductionPlanner({ t }: Props) {
               </span>
             </div>
           </GlassCard>
+          </SafeResultDisplay>
         </div>
       </div>
 

@@ -22,6 +22,8 @@ import {
   Field,
 } from "../primitives";
 import type { Translation } from "@/lib/i18n/translations";
+import { validatePositiveNumber, isValidResult } from "@/lib/textile/validators";
+import { SafeResultDisplay } from "../validated-components";
 
 interface Props {
   t: Translation;
@@ -66,6 +68,10 @@ export function YarnCountConverter({ t, onSave }: Props) {
   const note = spinnerNote(result.Tex);
 
   const otherSystems = YARN_SYSTEMS.filter((s) => s.value !== fromSystem);
+
+  // Validation
+  const valueValid = validatePositiveNumber(value, c.inputValue);
+  const calcValid = valueValid.isValid && isValidResult(result.Tex);
 
   const reset = () => {
     setValue("30");

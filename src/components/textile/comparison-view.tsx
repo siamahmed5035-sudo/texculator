@@ -157,6 +157,7 @@ export function ComparisonView({ t }: Props) {
   }, [comparisonA, comparisonB]);
 
   const bothFilled = !!comparisonA && !!comparisonB;
+  const sameEntry = bothFilled && comparisonA!.id === comparisonB!.id;
 
   return (
     <div className="mx-auto w-full max-w-5xl space-y-4">
@@ -224,7 +225,13 @@ export function ComparisonView({ t }: Props) {
       </div>
 
       {/* Comparison table or empty hint */}
-      {bothFilled ? (
+      {bothFilled && sameEntry ? (
+        <GlassCard className="border-amber-500/30 bg-amber-500/5 p-5 text-center">
+          <p className="text-sm text-amber-700 dark:text-amber-300">
+            Select two different entries to compare.
+          </p>
+        </GlassCard>
+      ) : bothFilled ? (
         <GlassCard className="p-4 sm:p-5">
           <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-muted-foreground">
             {t.comparison.title}
