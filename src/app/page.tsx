@@ -25,7 +25,6 @@ import {
   FlaskConical,
   Database,
   FileDown,
-  X,
   Command as CommandIcon,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -38,6 +37,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/hooks/use-language";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { useAppStore } from "@/store/use-app-store";
 import { useToast } from "@/hooks/use-toast";
 import { LANGUAGES, type Language } from "@/lib/i18n/translations";
@@ -150,6 +150,7 @@ export default function Home() {
   const [mobileOpen, setMobileOpen] = React.useState(false);
   const [assistantOpen, setAssistantOpen] = React.useState(false);
   const [commandOpen, setCommandOpen] = React.useState(false);
+  const isMobile = useIsMobile();
 
   React.useEffect(() => setMounted(true), []);
 
@@ -438,19 +439,11 @@ export default function Home() {
               className="hidden md:block shrink-0 border-l bg-sidebar/60 backdrop-blur overflow-hidden no-print"
             >
               <div className="relative h-full w-[384px]">
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="absolute right-2 top-2 z-10 size-7 text-muted-foreground hover:text-foreground"
-                  onClick={() => setAssistantOpen(false)}
-                  aria-label="Close"
-                >
-                  <X className="size-4" />
-                </Button>
                 <AiAssistantPanel
                   t={t}
                   onNavigate={navigate}
                   onAction={handleAssistantAction}
+                  onClose={() => setAssistantOpen(false)}
                   className="h-full"
                 />
               </div>
@@ -459,23 +452,12 @@ export default function Home() {
         </AnimatePresence>
       </div>
 
-      {/* AI Assistant mobile sheet */}
-      <Sheet open={assistantOpen} onOpenChange={setAssistantOpen}>
-        <SheetContent side="bottom" className="h-[80vh] p-0 md:hidden" aria-label={t.assistant.title}>
+      {/* AI Assistant mobile sheet — only opens on mobile to avoid overlay blocking desktop */}
+      <Sheet open={assistantOpen && isMobile} onOpenChange={setAssistantOpen}>
+        <SheetContent side="bottom" showCloseButton={false} className="h-[80vh] p-0 md:hidden" aria-label={t.assistant.title}>
           <SheetTitle className="sr-only">{t.assistant.title}</SheetTitle>
           <SheetDescription className="sr-only">{t.assistant.subtitle}</SheetDescription>
-          <div className="relative h-full">
-            <Button
-              variant="ghost"
-              size="icon"
-              className="absolute right-2 top-2 z-10 size-7 text-muted-foreground hover:text-foreground"
-              onClick={() => setAssistantOpen(false)}
-              aria-label="Close"
-            >
-              <X className="size-4" />
-            </Button>
-            <AiAssistantPanel t={t} onNavigate={navigate} onAction={handleAssistantAction} className="h-full" />
-          </div>
+          <AiAssistantPanel t={t} onNavigate={navigate} onAction={handleAssistantAction} onClose={() => setAssistantOpen(false)} className="h-full" />
         </SheetContent>
       </Sheet>
 

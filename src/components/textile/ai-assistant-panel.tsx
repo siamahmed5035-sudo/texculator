@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Sparkles, Send, Trash2, Bot } from "lucide-react";
+import { Sparkles, Send, Trash2, Bot, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
@@ -31,6 +31,7 @@ interface AiAssistantPanelProps {
   t: Translation;
   onNavigate?: (view: string) => void;
   onAction?: (action: AssistantAction) => void;
+  onClose?: () => void;
   className?: string;
 }
 
@@ -74,6 +75,7 @@ export function AiAssistantPanel({
   t,
   onNavigate,
   onAction,
+  onClose,
   className,
 }: AiAssistantPanelProps) {
   const [messages, setMessages] = React.useState<ChatMessage[]>(() => [
@@ -201,24 +203,36 @@ export function AiAssistantPanel({
             <Bot className="size-4" />
           </span>
           <div className="min-w-0">
-            <p className="truncate text-sm font-semibold leading-tight">
+            <p className="text-sm font-semibold leading-tight">
               {t.assistant.title}
             </p>
-            <p className="truncate text-[11px] text-muted-foreground">
+            <p className="hidden text-[11px] text-muted-foreground sm:block">
               {t.assistant.subtitle}
             </p>
           </div>
         </div>
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={handleClear}
-          className="shrink-0 gap-1.5 text-muted-foreground hover:text-foreground"
-          aria-label={t.assistant.clear}
-        >
-          <Trash2 className="size-4" />
-          <span className="hidden sm:inline">{t.assistant.clear}</span>
-        </Button>
+        <div className="flex shrink-0 items-center gap-0.5">
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={handleClear}
+            className="size-8 text-muted-foreground hover:text-foreground"
+            aria-label={t.assistant.clear}
+          >
+            <Trash2 className="size-4" />
+          </Button>
+          {onClose && (
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={onClose}
+              className="size-8 text-muted-foreground hover:text-foreground"
+              aria-label="Close"
+            >
+              <X className="size-4" />
+            </Button>
+          )}
+        </div>
       </div>
 
       {/* Messages */}
