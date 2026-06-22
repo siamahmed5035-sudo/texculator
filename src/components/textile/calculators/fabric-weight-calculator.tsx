@@ -5,12 +5,15 @@ import { Weight } from "lucide-react";
 import {
   calculateFabricWeight,
   formatNumber,
+  fromGrams,
   LENGTH_UNITS,
   type FabricShape,
   type HistoryEntry,
   type LengthUnit,
   type WeightUnit,
 } from "@/lib/textile/formulas";
+import { convertToMeters } from "@/lib/textile/unit-conversion";
+import { calculateTotalWeight, type FabricDimensions } from "@/lib/textile/fabric-geometry";
 import {
   checkGsmRealism,
   detectUnitMistakes,
@@ -57,26 +60,23 @@ export function FabricWeightCalculator({ t, onSave }: Props) {
   const lengthNum = parseFloat(length) || 0;
   const widthNum = parseFloat(width) || 0;
 
+  // Use shared unit conversion + fabric geometry utilities
+  const lengthM = convertToMeters(lengthNum, lengthUnit);
+  const widthM = convertToMeters(widthNum, widthUnit);
+  const dims: FabricDimensions = { length: lengthM, width: widthM, shape };
+  const totalGrams = calculateTotalWeight(gsmNum, dims);
+  const totalWeight = fromGrams(totalGrams, outputUnit);
+  const areaM2 = lengthM * widthM * (shape === "tubular" ? 2 : 1);
+
   const result = React.useMemo(
-    () =>
-      calculateFabricWeight({
-        gsm: gsmNum,
-        length: lengthNum,
-        lengthUnit,
-        width: widthNum,
-        widthUnit,
-        outputUnit,
-        shape,
-      }),
-    [
-      gsmNum,
-      lengthNum,
-      lengthUnit,
-      widthNum,
-      widthUnit,
-      outputUnit,
-      shape,
-    ]
+    () => ({
+      totalWeight,
+      totalGrams,
+      areaM2,
+      lengthM,
+      widthM,
+    }),
+    [totalWeight, totalGrams, areaM2, lengthM, widthM]
   );
 
   const advisories = React.useMemo(
