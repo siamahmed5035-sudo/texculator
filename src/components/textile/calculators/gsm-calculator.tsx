@@ -12,8 +12,6 @@ import {
   type LengthUnit,
   type WeightUnit,
 } from "@/lib/textile/formulas";
-import { convertToMeters, convertToGrams } from "@/lib/textile/unit-conversion";
-import { getEffectiveArea, type FabricDimensions } from "@/lib/textile/fabric-geometry";
 import {
   checkGsmRealism,
   detectUnitMistakes,
@@ -53,24 +51,26 @@ export function GsmCalculator({ t, onSave }: Props) {
   const lengthNum = parseFloat(length) || 0;
   const widthNum = parseFloat(width) || 0;
 
-  // Use shared unit conversion + fabric geometry utilities
-  const lengthM = convertToMeters(lengthNum, lengthUnit);
-  const widthM = convertToMeters(widthNum, widthUnit);
-  const weightGrams = convertToGrams(weightNum, weightUnit);
-  const dims: FabricDimensions = { length: lengthM, width: widthM, shape };
-  const effectiveArea = getEffectiveArea(dims);
-  const gsmValue = effectiveArea > 0 ? weightGrams / effectiveArea : 0;
-
   const result = React.useMemo(
-    () => ({
-      gsm: gsmValue,
-      areaM2: effectiveArea,
-      weightGrams,
-      lengthM,
-      widthM,
+    () =>
+      calculateGsm({
+        weight: weightNum,
+        weightUnit,
+        length: lengthNum,
+        lengthUnit,
+        width: widthNum,
+        widthUnit,
+        shape,
+      }),
+    [
+      weightNum,
+      weightUnit,
+      lengthNum,
+      lengthUnit,
+      widthNum,
+      widthUnit,
       shape,
-    }),
-    [gsmValue, effectiveArea, weightGrams, lengthM, widthM, shape]
+    ]
   );
 
   const advisories = React.useMemo(

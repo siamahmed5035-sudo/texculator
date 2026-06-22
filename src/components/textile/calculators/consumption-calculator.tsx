@@ -8,10 +8,8 @@ import {
   GARMENT_PRESETS,
   type GarmentType,
   type GarmentDimensions,
-  type FabricShape,
   type HistoryEntry,
 } from "@/lib/textile/formulas";
-import { getEffectiveWidth, type FabricDimensions } from "@/lib/textile/fabric-geometry";
 import {
   suggestYarnForGarment,
   checkGsmRealism,
@@ -53,7 +51,6 @@ export function ConsumptionCalculator({ t, onSave }: Props) {
   const [sleeveWidth, setSleeveWidth] = React.useState("18");
   const [hemAllowance, setHemAllowance] = React.useState("2");
   const [fabricWidth, setFabricWidth] = React.useState("180");
-  const [fabricShape, setFabricShape] = React.useState<FabricShape>("rectangular");
   const [gsm, setGsm] = React.useState("160");
   const [shrinkage, setShrinkage] = React.useState("3");
   const [cuttingWastage, setCuttingWastage] = React.useState("5");
@@ -78,13 +75,10 @@ export function ConsumptionCalculator({ t, onSave }: Props) {
       hemAllowance: parseFloat(hemAllowance) || 0,
       hoodAreaCm2: garmentType === "hoodie" ? 1400 : 0,
     };
-    // Apply tubular effective width: for tubular fabric, the effective width is doubled
-    const rawWidth = parseFloat(fabricWidth) || 0;
-    const effectiveWidth = fabricShape === "tubular" ? rawWidth * 2 : rawWidth;
     return calculateConsumption({
       garmentType,
       dimensions,
-      fabricWidth: effectiveWidth,
+      fabricWidth: parseFloat(fabricWidth) || 0,
       gsm: parseFloat(gsm) || 0,
       shrinkagePercent: parseFloat(shrinkage) || 0,
       cuttingWastagePercent: parseFloat(cuttingWastage) || 0,
@@ -98,7 +92,6 @@ export function ConsumptionCalculator({ t, onSave }: Props) {
     sleeveWidth,
     hemAllowance,
     fabricWidth,
-    fabricShape,
     gsm,
     shrinkage,
     cuttingWastage,
@@ -313,34 +306,6 @@ export function ConsumptionCalculator({ t, onSave }: Props) {
             suffix="cm"
             ariaLabel={cm.fabricWidth}
           />
-        </Field>
-        <Field label={t.gsm.fabricShape}>
-          <div className="flex gap-2">
-            <button
-              type="button"
-              onClick={() => setFabricShape("rectangular")}
-              aria-pressed={fabricShape === "rectangular"}
-              className={
-                fabricShape === "rectangular"
-                  ? "h-11 flex-1 rounded-md border border-primary bg-primary px-3 text-sm font-medium text-primary-foreground transition-colors"
-                  : "h-11 flex-1 rounded-md border border-input bg-background px-3 text-sm font-medium hover:bg-muted transition-colors"
-              }
-            >
-              {t.gsm.rectangular}
-            </button>
-            <button
-              type="button"
-              onClick={() => setFabricShape("tubular")}
-              aria-pressed={fabricShape === "tubular"}
-              className={
-                fabricShape === "tubular"
-                  ? "h-11 flex-1 rounded-md border border-primary bg-primary px-3 text-sm font-medium text-primary-foreground transition-colors"
-                  : "h-11 flex-1 rounded-md border border-input bg-background px-3 text-sm font-medium hover:bg-muted transition-colors"
-              }
-            >
-              {t.gsm.tubular}
-            </button>
-          </div>
         </Field>
       </div>
 
