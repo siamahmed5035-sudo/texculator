@@ -8,14 +8,14 @@ const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "Textile Calc Pro — Industrial Textile ERP-lite",
+  title: "TEXCULATOR — Industrial Textile ERP-lite",
   description:
     "Premium textile engineering platform: GSM, fabric consumption, yarn count conversion, fabric weight, FOB cost estimation, analytics & comparison.",
   keywords: [
     "textile calculator", "GSM calculator", "yarn count converter",
     "fabric consumption", "garment cost", "FOB costing", "RMG", "Ne Nm Tex Denier",
   ],
-  authors: [{ name: "Textile Calc Pro" }],
+  authors: [{ name: "TEXCULATOR" }],
   manifest: "/manifest.webmanifest",
   icons: { icon: "/logo.svg" },
 };

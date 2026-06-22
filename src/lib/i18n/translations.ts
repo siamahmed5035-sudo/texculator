@@ -15,7 +15,7 @@ export const LANGUAGES: {
 
 export const translations = {
   en: {
-    appName: "Textile Calc Pro",
+    appName: "TEXCULATOR",
     appTagline: "Industrial Textile ERP-lite",
     nav: {
       overview: "Dashboard",
@@ -360,7 +360,7 @@ export const translations = {
     },
   },
   bn: {
-    appName: "টেক্সটাইল ক্যালক প্রো",
+    appName: "টেক্সকুলেটর",
     appTagline: "শিল্পমান টেক্সটাইল ইআরপি-লাইট",
     nav: {
       overview: "ড্যাশবোর্ড",

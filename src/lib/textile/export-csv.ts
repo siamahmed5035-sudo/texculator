@@ -40,7 +40,7 @@ export function exportHistoryCsv(entries: HistoryEntry[]): void {
     .map((row) => row.map(escapeCsv).join(","))
     .join("\r\n");
 
-  downloadBlob(csv, "text/csv;charset=utf-8;", "textile-calc-history.csv");
+  downloadBlob(csv, "text/csv;charset=utf-8;", "texculator-history.csv");
 }
 
 function commonMetricKeys(entries: HistoryEntry[]): string[] {
@@ -129,7 +129,7 @@ export function exportCostSheet(
 </head>
 <body>
   <h2>${escapeHtml(title)}</h2>
-  <p class="sub">Industrial Cost Sheet — Textile Calc Pro</p>
+  <p class="sub">Industrial Cost Sheet — TEXCULATOR</p>
   <div class="meta">Order Quantity: <b>${orderQuantity}</b> pcs · Currency: <b>${currency}</b> · Generated: ${new Date().toLocaleString()}</div>
   <table>
     <thead>
@@ -147,7 +147,7 @@ export function exportCostSheet(
 </body>
 </html>`;
 
-  downloadBlob(html, "application/vnd.ms-excel", "textile-cost-sheet.xls");
+  downloadBlob(html, "application/vnd.ms-excel", "texculator-cost-sheet.xls");
 }
 
 /* ------------------------------------------------------------------ */

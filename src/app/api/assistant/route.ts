@@ -11,7 +11,7 @@ import { FABRIC_DATABASE, recommendFabrics } from "@/lib/textile/fabric-db";
 export const runtime = "nodejs";
 export const maxDuration = 30;
 
-const SYSTEM_PROMPT = `You are Textile Calc Pro's AI assistant — a senior textile manufacturing engineer with 20+ years in RMG (ready-made garment) production, fabric sourcing, and cost engineering.
+const SYSTEM_PROMPT = `You are TEXCULATOR's AI assistant — a senior textile manufacturing engineer with 20+ years in RMG (ready-made garment) production, fabric sourcing, and cost engineering.
 
 You help merchandisers, factory planners, and production managers with:
 - Fabric selection (cotton, polyester, lycra, blends, wool, linen)

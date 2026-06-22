@@ -11,7 +11,7 @@
 import { jsPDF } from "jspdf";
 import type { HistoryEntry } from "./formulas";
 
-const BRAND = "Textile Calc Pro";
+const BRAND = "TEXCULATOR";
 const ACCENT: [number, number, number] = [245, 158, 11];
 
 function header(doc: jsPDF, title: string, subtitle: string) {
@@ -149,7 +149,7 @@ export function exportResultPdf(opts: ResultPdfInput) {
 
   footer(doc);
   const safe = opts.title.replace(/[^a-z0-9]+/gi, "-").toLowerCase();
-  doc.save(`textile-calc-${safe}.pdf`);
+  doc.save(`texculator-${safe}.pdf`);
 }
 
 export function exportHistoryPdf(entries: HistoryEntry[]) {
@@ -204,5 +204,5 @@ export function exportHistoryPdf(entries: HistoryEntry[]) {
   });
 
   footer(doc);
-  doc.save("textile-calc-history.pdf");
+  doc.save("texculator-history.pdf");
 }

@@ -1,6 +1,6 @@
 /**
  * ============================================================================
- *  Textile Calc Pro — Calculation Engine (Advanced Industrial Edition)
+ *  TEXCULATOR — Calculation Engine (Advanced Industrial Edition)
  * ============================================================================
  *  Centralized, framework-agnostic textile engineering formulas.
  *  All conversions normalize to SI base units (metres, grams) internally.
