@@ -312,12 +312,12 @@ export default function Home() {
         </div>
 
         <div className="ml-auto flex items-center gap-1">
-          {/* Command palette trigger */}
+          {/* Command palette — hidden on mobile (Ctrl+K is desktop only) */}
           <Button
             variant="ghost"
             size="sm"
             onClick={() => setCommandOpen(true)}
-            className="gap-1.5"
+            className="hidden gap-1.5 sm:inline-flex"
             aria-label={t.common.commandPalette}
           >
             <CommandIcon className="size-4" />
@@ -335,23 +335,22 @@ export default function Home() {
             <Sparkles className="size-5" />
           </Button>
 
+          {/* High Contrast — hidden on mobile to save header space */}
           <Button
             variant="ghost"
             size="icon"
             onClick={toggleHighContrast}
             aria-label={t.common.highContrast}
-            className={cn(highContrast && "text-primary")}
+            className={cn("hidden sm:inline-flex", highContrast && "text-primary")}
           >
             <Contrast className="size-5" />
           </Button>
 
+          {/* Language — visible on all screens (icon-only on mobile) */}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="sm" className="gap-1.5">
-                <Languages className="size-4" />
-                <span className="hidden sm:inline">
-                  {LANGUAGES.find((l) => l.value === language)?.nativeLabel}
-                </span>
+              <Button variant="ghost" size="icon" className="shrink-0" aria-label={t.common.language}>
+                <Languages className="size-5" />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
