@@ -11,14 +11,14 @@
  *    4. Yarn Requirement Sheet — yarn count + qty for spinning/sourcing
  *    5. Profit Analysis Report — revenue, cost, profit, margin
  *
- *  All reports share the TEXCULATOR industrial layout.
+ *  All reports share the TEXULATOR industrial layout.
  * ============================================================================
  */
 
 import { jsPDF } from "jspdf";
 import type { ProductionPlanResult } from "./formulas";
 
-const BRAND = "TEXCULATOR";
+const BRAND = "TEXULATOR";
 const ACCENT: [number, number, number] = [245, 158, 11];
 
 /* ------------------------------------------------------------------ */
@@ -176,7 +176,7 @@ export function exportProductionSheet(opts: {
   });
 
   footer(doc);
-  doc.save("texculator-production-sheet.pdf");
+  doc.save("texulator-production-sheet.pdf");
 }
 
 /* ------------------------------------------------------------------ */
@@ -271,7 +271,7 @@ export function exportCostReport(d: CostReportData) {
   });
 
   footer(doc);
-  doc.save("texculator-cost-breakdown.pdf");
+  doc.save("texulator-cost-breakdown.pdf");
 }
 
 /* ------------------------------------------------------------------ */
@@ -364,7 +364,7 @@ export function exportFabricOrder(opts: {
   doc.text("Approved by", 110, y + 5);
 
   footer(doc);
-  doc.save("texculator-fabric-order-sheet.pdf");
+  doc.save("texulator-fabric-order-sheet.pdf");
 }
 
 /* ------------------------------------------------------------------ */
@@ -451,7 +451,7 @@ export function exportYarnRequirement(opts: {
   doc.text(lines, 14, y + 5);
 
   footer(doc);
-  doc.save("texculator-yarn-requirement.pdf");
+  doc.save("texulator-yarn-requirement.pdf");
 }
 
 /* ------------------------------------------------------------------ */
@@ -535,5 +535,5 @@ export function exportProfitAnalysis(opts: {
   }
 
   footer(doc);
-  doc.save("texculator-profit-analysis.pdf");
+  doc.save("texulator-profit-analysis.pdf");
 }

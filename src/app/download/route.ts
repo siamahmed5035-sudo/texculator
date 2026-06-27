@@ -4,12 +4,12 @@ import { join } from "path";
 
 export async function GET() {
   try {
-    const filePath = join(process.cwd(), "texculator-app.zip");
+    const filePath = join(process.cwd(), "texulator-app.zip");
     const fileBuffer = await readFile(filePath);
     return new NextResponse(fileBuffer, {
       headers: {
         "Content-Type": "application/zip",
-        "Content-Disposition": 'attachment; filename="texculator-app.zip"',
+        "Content-Disposition": 'attachment; filename="texulator-app.zip"',
         "Content-Length": fileBuffer.byteLength.toString(),
       },
     });

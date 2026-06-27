@@ -525,7 +525,7 @@ function DesktopSidebar({
       <div className="border-t p-3">
         {!collapsed ? (
           <>
-            <p className="text-[11px] font-medium text-foreground">TEXCULATOR v3.0</p>
+            <p className="text-[11px] font-medium text-foreground">TEXULATOR v3.0</p>
             <p className="text-[10px] text-muted-foreground">AI Textile Intelligence OS</p>
           </>
         ) : (
