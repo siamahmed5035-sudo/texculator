@@ -1,6 +1,6 @@
 {
-  "name": "TEXCULATOR",
-  "short_name": "TextileCalc",
+  "name": "TEXULATOR",
+  "short_name": "TEXULATOR",
   "description": "Industrial textile engineering calculator: GSM, fabric consumption, yarn count, fabric weight & cost.",
   "start_url": "/",
   "display": "standalone",
