@@ -136,22 +136,22 @@ export function YarnCountConverter({ t, onSave }: Props) {
             />
           ))}
 
-          <div className="rounded-lg border border-dashed border-border bg-muted/30 p-3">
+          <div className="min-w-0 rounded-lg border border-dashed border-border bg-muted/30 p-3">
             <p className="mb-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">
               {cm.value} ({fromSystem})
             </p>
-            <div className="flex items-baseline gap-1.5">
-              <span className="font-mono text-lg font-bold tabular-nums text-foreground">
+            <div className="flex min-w-0 items-baseline gap-1.5">
+              <span className="min-w-0 break-words font-mono text-lg font-bold tabular-nums text-foreground">
                 {formatNumber(parseFloat(value) || 0)}
               </span>
-              <span className="text-sm font-medium text-muted-foreground">
+              <span className="shrink-0 whitespace-nowrap text-sm font-medium text-muted-foreground">
                 {fromSystem}
               </span>
             </div>
           </div>
 
           <GlassCard
-            className={`border border-border border-l-4 p-4 ${FEEL_BORDER[result.feel]}`}
+            className={`min-w-0 border border-border border-l-4 p-4 ${FEEL_BORDER[result.feel]}`}
           >
             <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
               {c.feelCategory}
@@ -170,7 +170,7 @@ export function YarnCountConverter({ t, onSave }: Props) {
             </p>
           </GlassCard>
 
-          <div className="flex items-start gap-2 rounded-lg border border-border bg-muted/30 p-3">
+          <div className="flex min-w-0 items-start gap-2 rounded-lg border border-border bg-muted/30 p-3">
             <Info className="mt-0.5 size-4 shrink-0 text-primary" />
             <div className="min-w-0">
               <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
@@ -184,7 +184,7 @@ export function YarnCountConverter({ t, onSave }: Props) {
         </ResultGroup>
       }
     >
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid min-w-0 gap-4 sm:grid-cols-2">
         <Field label={c.inputValue}>
           <input
             type="number"
@@ -193,7 +193,7 @@ export function YarnCountConverter({ t, onSave }: Props) {
             onChange={(e) => setValue(e.target.value)}
             placeholder="0"
             aria-label={c.inputValue}
-            className="flex h-11 w-full rounded-md border border-input bg-transparent px-3 py-1 text-base shadow-sm transition-colors placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"
+            className="flex h-11 w-full min-w-0 rounded-md border border-input bg-transparent px-3 py-1 text-base shadow-sm transition-colors placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"
           />
         </Field>
         <Field label={c.inputSystem}>
@@ -201,7 +201,7 @@ export function YarnCountConverter({ t, onSave }: Props) {
             aria-label={c.inputSystem}
             value={fromSystem}
             onChange={(e) => setFromSystem(e.target.value as YarnCountSystem)}
-            className="flex h-11 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="flex h-11 w-full min-w-0 rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             {YARN_SYSTEMS.map((s) => (
               <option key={s.value} value={s.value}>

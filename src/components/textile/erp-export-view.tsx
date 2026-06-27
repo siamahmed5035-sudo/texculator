@@ -231,15 +231,15 @@ export function ErpExportView({ t }: { t: Translation }) {
   ];
 
   return (
-    <div className="mx-auto w-full max-w-5xl space-y-4">
+    <div className="w-full space-y-4">
       {/* Header */}
       <div className="flex items-center gap-3">
-        <div className="flex size-11 items-center justify-center rounded-xl bg-primary/10 text-primary shadow-sm">
+        <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary shadow-sm">
           <FileDown className="size-5" />
         </div>
-        <div>
-          <h1 className="text-xl font-bold tracking-tight sm:text-2xl">{t.erpExport.title}</h1>
-          <p className="text-sm text-muted-foreground">{t.erpExport.subtitle}</p>
+        <div className="min-w-0">
+          <h1 className="truncate text-xl font-bold tracking-tight sm:text-2xl">{t.erpExport.title}</h1>
+          <p className="truncate text-sm text-muted-foreground">{t.erpExport.subtitle}</p>
         </div>
       </div>
 
@@ -251,17 +251,17 @@ export function ErpExportView({ t }: { t: Translation }) {
       )}
 
       {/* Reports grid */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid min-w-0 gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
         {reports.map((r) => (
-          <GlassCard key={r.id} hover className={`flex h-full flex-col gap-3 bg-gradient-to-br ${r.accent} p-5`}>
+          <GlassCard key={r.id} hover className={`flex h-full min-w-0 flex-col gap-3 bg-gradient-to-br ${r.accent} p-5`}>
             <div className="flex items-start justify-between">
-              <div className="flex size-11 items-center justify-center rounded-xl bg-background/80 text-foreground shadow-sm">
+              <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-background/80 text-foreground shadow-sm">
                 {r.icon}
               </div>
             </div>
-            <div className="flex-1">
-              <h3 className="font-semibold leading-tight">{r.title}</h3>
-              <p className="mt-1 text-sm text-muted-foreground">{r.desc}</p>
+            <div className="min-w-0 flex-1">
+              <h3 className="truncate font-semibold leading-tight">{r.title}</h3>
+              <p className="mt-1 break-words text-sm text-muted-foreground">{r.desc}</p>
             </div>
             <Button
               size="sm"
@@ -278,11 +278,11 @@ export function ErpExportView({ t }: { t: Translation }) {
 
       {/* Source data summary */}
       {hasAny && (
-        <GlassCard className="p-5">
+        <GlassCard className="min-w-0 p-5">
           <h3 className="mb-3 text-sm font-semibold uppercase tracking-wide text-muted-foreground">
             Source Data (from your saved calculations)
           </h3>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid min-w-0 gap-3 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
             <SourceStat label="Last GSM" value={lastGsm ? `${formatNumber(lastGsm.metrics.gsm)} g/m²` : "—"} />
             <SourceStat label="Last Consumption" value={lastConsumption ? `${formatNumber(lastConsumption.metrics.fabricWeightKg)} kg/pc` : "—"} />
             <SourceStat label="Last FOB" value={lastCost ? `$${formatNumber(lastCost.metrics.fobPerPiece)}/pc` : "—"} />
@@ -299,9 +299,9 @@ export function ErpExportView({ t }: { t: Translation }) {
 
 function SourceStat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-lg border bg-muted/30 p-3">
-      <p className="text-xs text-muted-foreground">{label}</p>
-      <p className="mt-0.5 font-mono text-sm font-semibold tabular-nums">{value}</p>
+    <div className="min-w-0 rounded-lg border bg-muted/30 p-3">
+      <p className="truncate text-xs text-muted-foreground">{label}</p>
+      <p className="mt-0.5 break-words font-mono text-sm font-semibold tabular-nums">{value}</p>
     </div>
   );
 }

@@ -142,50 +142,50 @@ export function ProductionPlanner({ t }: Props) {
       : "border-violet-500/30 bg-violet-500/10 text-violet-600 dark:text-violet-400";
 
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-4">
+    <div className="w-full space-y-4">
       {/* Header */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-3">
-          <div className="flex size-11 items-center justify-center rounded-xl bg-primary/10 text-primary shadow-sm">
+        <div className="flex min-w-0 items-center gap-3">
+          <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary shadow-sm">
             <Factory className="size-6" />
           </div>
-          <div>
-            <h1 className="text-xl font-bold tracking-tight sm:text-2xl">{p.title}</h1>
-            <p className="text-sm text-muted-foreground">{p.subtitle}</p>
+          <div className="min-w-0">
+            <h1 className="truncate text-xl font-bold tracking-tight sm:text-2xl">{p.title}</h1>
+            <p className="truncate text-sm text-muted-foreground">{p.subtitle}</p>
           </div>
         </div>
-        <Button onClick={handleExport} variant="outline" size="sm" className="h-10">
+        <Button onClick={handleExport} variant="outline" size="sm" className="h-9 shrink-0">
           <FileDown className="size-4" />
           {cm.exportPdf}
         </Button>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid min-w-0 gap-4 lg:grid-cols-2">
         {/* LEFT: Inputs */}
-        <GlassCard className="p-5">
+        <GlassCard className="min-w-0 p-5">
           <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-muted-foreground">
             {p.sizeRatio}
           </h2>
 
           {/* Size ratio editor */}
           <div className="space-y-2">
-            <div className="grid grid-cols-[1fr_80px_120px_40px] gap-2 px-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">
-              <span>{p.size}</span>
-              <span>{p.ratio}</span>
-              <span>{p.fabric}</span>
+            <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,70px)_minmax(0,100px)_36px] gap-2 px-1 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+              <span className="truncate">{p.size}</span>
+              <span className="truncate text-right">{p.ratio}</span>
+              <span className="truncate text-right">{p.fabric}</span>
               <span />
             </div>
             {rows.map((r, idx) => (
               <div
                 key={idx}
-                className="grid grid-cols-[1fr_80px_120px_40px] items-center gap-2"
+                className="grid grid-cols-[minmax(0,1fr)_minmax(0,70px)_minmax(0,100px)_36px] items-center gap-2"
               >
                 <Input
                   value={r.size}
                   onChange={(e) => updateRow(idx, { size: e.target.value })}
                   aria-label={`${p.size} ${idx + 1}`}
                   placeholder="S"
-                  className="h-10"
+                  className="h-9"
                 />
                 <Input
                   type="number"
@@ -193,7 +193,7 @@ export function ProductionPlanner({ t }: Props) {
                   value={r.ratio}
                   onChange={(e) => updateRow(idx, { ratio: e.target.value })}
                   aria-label={`${p.ratio} ${idx + 1}`}
-                  className="h-10"
+                  className="h-9"
                 />
                 <Input
                   type="number"
@@ -203,7 +203,7 @@ export function ProductionPlanner({ t }: Props) {
                     updateRow(idx, { consumptionPerPiece: e.target.value })
                   }
                   aria-label={`${p.fabric} ${idx + 1}`}
-                  className="h-10"
+                  className="h-9"
                 />
                 <Button
                   type="button"
@@ -316,9 +316,9 @@ export function ProductionPlanner({ t }: Props) {
         </GlassCard>
 
         {/* RIGHT: Result */}
-        <div className="space-y-4">
+        <div className="min-w-0 space-y-4">
           <SafeResultDisplay isValid={calcValid}>
-          <div className="grid gap-3 sm:grid-cols-3">
+          <div className="grid min-w-0 gap-3 grid-cols-1 sm:grid-cols-3">
             <PrimaryResult
               label={p.totalFabricWastage}
               value={formatNumber(result.totalFabricWithWastageKg, 1)}
@@ -398,10 +398,11 @@ export function ProductionPlanner({ t }: Props) {
       </div>
 
       {/* Size breakdown table */}
-      <GlassCard className="p-4">
+      <GlassCard className="min-w-0 overflow-hidden p-4">
         <h3 className="mb-3 text-sm font-semibold uppercase tracking-wide text-muted-foreground">
           {p.sizeBreakdown}
         </h3>
+        <div className="min-w-0 overflow-x-auto">
         <Table>
           <TableHeader>
             <TableRow>
@@ -440,6 +441,7 @@ export function ProductionPlanner({ t }: Props) {
             </TableRow>
           </TableBody>
         </Table>
+        </div>
       </GlassCard>
     </div>
   );

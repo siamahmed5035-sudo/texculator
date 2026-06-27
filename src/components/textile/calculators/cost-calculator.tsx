@@ -248,42 +248,42 @@ export function CostCalculator({ t, onSave }: Props) {
           />
 
           {/* Cost stack breakdown */}
-          <div className="rounded-lg border border-border bg-card/50 p-3">
+          <div className="min-w-0 rounded-lg border border-border bg-card/50 p-3">
             <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
               {c.costStack}
             </p>
             <div className="space-y-1">
-              <div className="flex items-center justify-between py-1 text-sm">
-                <span className="text-muted-foreground">{c.fabric}</span>
-                <span className="font-mono tabular-nums">
+              <div className="flex items-center justify-between gap-2 py-1 text-sm">
+                <span className="min-w-0 truncate text-muted-foreground">{c.fabric}</span>
+                <span className="shrink-0 font-mono tabular-nums">
                   {currency}
                   {formatNumber(result.fabricCostPerPiece)}
                 </span>
               </div>
-              <div className="flex items-center justify-between py-1 text-sm">
-                <span className="text-muted-foreground">{c.labour}</span>
-                <span className="font-mono tabular-nums">
+              <div className="flex items-center justify-between gap-2 py-1 text-sm">
+                <span className="min-w-0 truncate text-muted-foreground">{c.labour}</span>
+                <span className="shrink-0 font-mono tabular-nums">
                   {currency}
                   {formatNumber(result.labourCostPerPiece)}
                 </span>
               </div>
-              <div className="flex items-center justify-between py-1 text-sm">
-                <span className="text-muted-foreground">{c.dyeing}</span>
-                <span className="font-mono tabular-nums">
+              <div className="flex items-center justify-between gap-2 py-1 text-sm">
+                <span className="min-w-0 truncate text-muted-foreground">{c.dyeing}</span>
+                <span className="shrink-0 font-mono tabular-nums">
                   {currency}
                   {formatNumber(result.dyeingCostPerPiece)}
                 </span>
               </div>
-              <div className="flex items-center justify-between py-1 text-sm">
-                <span className="text-muted-foreground">{c.transport}</span>
-                <span className="font-mono tabular-nums">
+              <div className="flex items-center justify-between gap-2 py-1 text-sm">
+                <span className="min-w-0 truncate text-muted-foreground">{c.transport}</span>
+                <span className="shrink-0 font-mono tabular-nums">
                   {currency}
                   {formatNumber(result.transportCostPerPiece)}
                 </span>
               </div>
-              <div className="mt-1 flex items-center justify-between border-t border-border/60 pt-2 text-sm font-semibold">
-                <span>{c.subtotal}</span>
-                <span className="font-mono tabular-nums">
+              <div className="mt-1 flex items-center justify-between gap-2 border-t border-border/60 pt-2 text-sm font-semibold">
+                <span className="min-w-0 truncate">{c.subtotal}</span>
+                <span className="shrink-0 font-mono tabular-nums">
                   {currency}
                   {formatNumber(result.subtotalCostPerPiece)}
                 </span>
@@ -320,7 +320,7 @@ export function CostCalculator({ t, onSave }: Props) {
       }
     >
       {/* Cost basis + currency */}
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid min-w-0 gap-4 sm:grid-cols-2">
         <Field label={c.costBasis}>
           <div className="grid grid-cols-2 gap-2">
             <button
@@ -369,7 +369,7 @@ export function CostCalculator({ t, onSave }: Props) {
       </div>
 
       {/* Numeric inputs */}
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid min-w-0 gap-4 sm:grid-cols-2">
         <Field label={c.fabricUnitCost}>
           <NumberWithSuffix
             value={fabricUnitCost}

@@ -160,8 +160,8 @@ export function FabricWeightCalculator({ t, onSave }: Props) {
         aria-pressed={active}
         className={
           active
-            ? "h-11 flex-1 rounded-md border border-primary bg-primary px-3 text-sm font-medium text-primary-foreground transition-colors"
-            : "h-11 flex-1 rounded-md border border-input bg-background px-3 text-sm font-medium hover:bg-muted transition-colors"
+            ? "h-11 min-w-0 flex-1 rounded-md border border-primary bg-primary px-3 text-sm font-medium text-primary-foreground transition-colors"
+            : "h-11 min-w-0 flex-1 rounded-md border border-input bg-background px-3 text-sm font-medium hover:bg-muted transition-colors"
         }
       >
         {s === "rectangular" ? cg.rectangular : cg.tubular}
@@ -229,7 +229,7 @@ export function FabricWeightCalculator({ t, onSave }: Props) {
           ariaLabel={cm.gsm}
         />
       </Field>
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid min-w-0 gap-4 sm:grid-cols-2">
         <Field label={cm.length}>
           <NumberWithUnit
             value={length}
@@ -252,7 +252,7 @@ export function FabricWeightCalculator({ t, onSave }: Props) {
         </Field>
       </div>
       <Field label={cg.fabricShape}>
-        <div className="flex gap-2">
+        <div className="flex min-w-0 gap-2">
           {renderShapeButton("rectangular")}
           {renderShapeButton("tubular")}
         </div>

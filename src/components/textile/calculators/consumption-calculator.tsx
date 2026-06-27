@@ -257,7 +257,7 @@ export function ConsumptionCalculator({ t, onSave }: Props) {
               onClick={() => applyPreset(gt)}
               aria-pressed={garmentType === gt}
               className={
-                "h-11 rounded-md border px-3 text-xs font-medium transition-colors " +
+                "h-11 min-w-0 rounded-md border px-2 text-xs font-medium transition-colors " +
                 (garmentType === gt
                   ? "border-primary bg-primary text-primary-foreground"
                   : "border-input bg-background hover:bg-muted")
@@ -269,7 +269,7 @@ export function ConsumptionCalculator({ t, onSave }: Props) {
         </div>
       </Field>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid min-w-0 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <Field label={c.bodyLength}>
           <NumberWithSuffix
             value={bodyLength}
@@ -320,11 +320,11 @@ export function ConsumptionCalculator({ t, onSave }: Props) {
         </Field>
       </div>
 
-      <div className="rounded-lg border border-dashed border-border bg-muted/20 p-4">
+      <div className="min-w-0 rounded-lg border border-dashed border-border bg-muted/20 p-4">
         <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
           {cm.details}
         </p>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid min-w-0 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <Field label={cm.gsm}>
             <NumberWithSuffix
               value={gsm}

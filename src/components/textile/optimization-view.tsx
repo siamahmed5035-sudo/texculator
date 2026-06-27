@@ -130,21 +130,21 @@ export function OptimizationView({ t }: Props) {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="w-full space-y-6">
       {/* Header */}
       <div className="flex items-start gap-3">
         <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
           <TrendingDown className="size-6" />
         </span>
-        <div>
+        <div className="min-w-0">
           <h2 className="text-2xl font-bold tracking-tight">{o.title}</h2>
           <p className="text-sm text-muted-foreground">{o.subtitle}</p>
         </div>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-5">
+      <div className="grid min-w-0 gap-6 lg:grid-cols-5">
         {/* LEFT: baseline setup (2/5) */}
-        <GlassCard className="p-6 lg:col-span-2">
+        <GlassCard className="min-w-0 p-6 lg:col-span-2">
           <h3 className="text-lg font-semibold">{o.baseSetup}</h3>
           <div className="mt-4 space-y-4">
             {/* Garment type — 5 buttons */}
@@ -271,9 +271,9 @@ export function OptimizationView({ t }: Props) {
         </GlassCard>
 
         {/* RIGHT: scenarios (3/5) */}
-        <div id="opt-scenarios" className="space-y-4 lg:col-span-3">
+        <div id="opt-scenarios" className="min-w-0 space-y-4 lg:col-span-3">
           <h3 className="text-lg font-semibold">{o.scenarios}</h3>
-          <div className="grid gap-4 sm:grid-cols-3">
+          <div className="grid min-w-0 gap-4 grid-cols-1 sm:grid-cols-3">
             {result.scenarios.map((scn, idx) => (
               <ScenarioCard
                 key={`${scn.id}-${highlightKey}`}

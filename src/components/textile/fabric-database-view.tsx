@@ -137,15 +137,15 @@ export function FabricDatabaseView({ t }: Props) {
   );
 
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-4">
+    <div className="w-full space-y-4">
       {/* Header */}
       <div className="flex items-center gap-3">
-        <div className="flex size-11 items-center justify-center rounded-xl bg-primary/10 text-primary shadow-sm">
+        <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary shadow-sm">
           <Database className="size-6" />
         </div>
-        <div>
-          <h1 className="text-xl font-bold tracking-tight sm:text-2xl">{f.title}</h1>
-          <p className="text-sm text-muted-foreground">{f.subtitle}</p>
+        <div className="min-w-0">
+          <h1 className="truncate text-xl font-bold tracking-tight sm:text-2xl">{f.title}</h1>
+          <p className="truncate text-sm text-muted-foreground">{f.subtitle}</p>
         </div>
       </div>
 
@@ -182,10 +182,10 @@ export function FabricDatabaseView({ t }: Props) {
       </GlassCard>
 
       {/* Main grid: list + detail */}
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="grid min-w-0 gap-4 lg:grid-cols-3">
         {/* LEFT: list */}
-        <div className="lg:col-span-2">
-          <div className="max-h-[calc(100vh-300px)] space-y-2 overflow-y-auto scroll-engineering pr-1">
+        <div className="min-w-0 lg:col-span-2">
+          <div className="max-h-[calc(100vh-300px)] min-w-0 space-y-2 overflow-y-auto scroll-engineering pr-1">
             {filtered.length === 0 ? (
               <GlassCard className="p-8 text-center text-sm text-muted-foreground">
                 No fabrics match your filters.
@@ -260,9 +260,9 @@ export function FabricDatabaseView({ t }: Props) {
         </div>
 
         {/* RIGHT: detail panel */}
-        <div className="lg:col-span-1">
+        <div className="min-w-0 lg:col-span-1">
           {selected ? (
-            <GlassCard className="sticky top-4 p-5" key={selected.id}>
+            <GlassCard className="sticky top-4 min-w-0 p-5" key={selected.id}>
               <div className="flex flex-wrap items-center gap-2">
                 <h3 className="text-base font-bold text-foreground">{selected.name}</h3>
                 <Badge
@@ -387,7 +387,7 @@ export function FabricDatabaseView({ t }: Props) {
         </div>
         <p className="mt-1 text-xs text-muted-foreground">{f.recommend}</p>
 
-        <div className="mt-4 grid gap-3 sm:grid-cols-3">
+        <div className="mt-4 grid min-w-0 gap-3 grid-cols-1 sm:grid-cols-3">
           <div className="space-y-1.5">
             <label className="text-sm font-medium text-foreground">
               {t.common.garmentType}
@@ -441,14 +441,14 @@ export function FabricDatabaseView({ t }: Props) {
           {recommendations.map((rec, idx) => (
             <li
               key={rec.fabric.id}
-              className="flex flex-col gap-2 rounded-lg border border-border bg-card p-3 sm:flex-row sm:items-center sm:justify-between"
+              className="flex min-w-0 flex-col gap-2 rounded-lg border border-border bg-card p-3 sm:flex-row sm:items-center sm:justify-between"
             >
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-xs font-mono tabular-nums text-muted-foreground">
+                  <span className="shrink-0 text-xs font-mono tabular-nums text-muted-foreground">
                     #{idx + 1}
                   </span>
-                  <span className="text-sm font-semibold text-foreground">
+                  <span className="min-w-0 truncate text-sm font-semibold text-foreground">
                     {rec.fabric.name}
                   </span>
                   <Badge

@@ -170,8 +170,8 @@ export function GsmCalculator({ t, onSave }: Props) {
         aria-pressed={active}
         className={
           active
-            ? "h-11 flex-1 rounded-md border border-primary bg-primary px-3 text-sm font-medium text-primary-foreground transition-colors"
-            : "h-11 flex-1 rounded-md border border-input bg-background px-3 text-sm font-medium hover:bg-muted transition-colors"
+            ? "h-11 min-w-0 flex-1 rounded-md border border-primary bg-primary px-3 text-sm font-medium text-primary-foreground transition-colors"
+            : "h-11 min-w-0 flex-1 rounded-md border border-input bg-background px-3 text-sm font-medium hover:bg-muted transition-colors"
         }
       >
         {s === "rectangular" ? c.rectangular : c.tubular}
@@ -241,7 +241,7 @@ export function GsmCalculator({ t, onSave }: Props) {
           ariaLabel={c.fabricWeight}
         />
       </Field>
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid min-w-0 gap-4 sm:grid-cols-2">
         <Field label={c.fabricLength}>
           <NumberWithUnit
             value={length}
@@ -264,7 +264,7 @@ export function GsmCalculator({ t, onSave }: Props) {
         </Field>
       </div>
       <Field label={c.fabricShape}>
-        <div className="flex gap-2">
+        <div className="flex min-w-0 gap-2">
           {renderShapeButton("rectangular")}
           {renderShapeButton("tubular")}
         </div>

@@ -67,28 +67,28 @@ export function CalculatorShell({
   };
 
   return (
-    <div className="mx-auto w-full max-w-5xl space-y-4">
+    <div className="w-full space-y-4">
       <motion.div
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.25 }}
         className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between"
       >
-        <div className="flex items-center gap-3">
+        <div className="flex min-w-0 items-center gap-3">
           {icon && (
-            <div className="flex size-11 items-center justify-center rounded-xl bg-primary/10 text-primary shadow-sm">
+            <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary shadow-sm">
               {icon}
             </div>
           )}
-          <div>
-            <h1 className="text-xl font-bold tracking-tight sm:text-2xl">{title}</h1>
-            {subtitle && <p className="text-sm text-muted-foreground">{subtitle}</p>}
+          <div className="min-w-0">
+            <h1 className="truncate text-xl font-bold tracking-tight sm:text-2xl">{title}</h1>
+            {subtitle && <p className="truncate text-sm text-muted-foreground">{subtitle}</p>}
           </div>
         </div>
       </motion.div>
 
-      <div className="grid gap-4 lg:grid-cols-5">
-        <GlassCard className="lg:col-span-3 p-5">
+      <div className="grid min-w-0 gap-4 lg:grid-cols-5">
+        <GlassCard className="min-w-0 p-5 lg:col-span-3">
           <div className="mb-3 flex items-center justify-between">
             <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
               Inputs
@@ -97,7 +97,7 @@ export function CalculatorShell({
           <div className="space-y-4">{children}</div>
         </GlassCard>
 
-        <GlassCard className="lg:col-span-2 border-primary/20 bg-gradient-to-br from-primary/5 to-transparent p-5">
+        <GlassCard className="min-w-0 border-primary/20 bg-gradient-to-br from-primary/5 to-transparent p-5 lg:col-span-2">
           <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-muted-foreground">
             Result
           </h2>

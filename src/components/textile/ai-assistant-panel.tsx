@@ -203,10 +203,10 @@ export function AiAssistantPanel({
             <Bot className="size-4" />
           </span>
           <div className="min-w-0">
-            <p className="text-sm font-semibold leading-tight">
+            <p className="truncate text-sm font-semibold leading-tight">
               {t.assistant.title}
             </p>
-            <p className="hidden text-[11px] text-muted-foreground sm:block">
+            <p className="hidden truncate text-[11px] text-muted-foreground sm:block">
               {t.assistant.subtitle}
             </p>
           </div>
@@ -253,7 +253,7 @@ export function AiAssistantPanel({
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.2, ease: "easeOut" }}
                 className={cn(
-                  "flex w-full items-end gap-2",
+                  "flex w-full min-w-0 items-end gap-2",
                   isUser ? "justify-end" : "justify-start"
                 )}
               >
@@ -267,7 +267,7 @@ export function AiAssistantPanel({
                 )}
                 <div
                   className={cn(
-                    "max-w-[85%] px-3 py-2 text-sm shadow-sm",
+                    "min-w-0 max-w-[85%] px-3 py-2 text-sm shadow-sm",
                     isUser
                       ? "rounded-2xl rounded-br-sm bg-primary text-primary-foreground"
                       : "rounded-2xl rounded-bl-sm bg-muted text-foreground"
@@ -283,7 +283,7 @@ export function AiAssistantPanel({
                       <span className="text-xs">{t.assistant.thinking}</span>
                     </span>
                   ) : (
-                    <div className="space-y-1.5">
+                    <div className="min-w-0 space-y-1.5">
                       <p className="whitespace-pre-wrap break-words leading-relaxed">
                         {m.content}
                       </p>
@@ -332,7 +332,7 @@ export function AiAssistantPanel({
                 disabled={loading}
                 className="rounded-full border border-border bg-background px-2.5 py-1 text-left text-xs text-foreground transition-colors hover:border-primary/40 hover:bg-primary/5 hover:text-primary disabled:cursor-not-allowed disabled:opacity-50"
               >
-                {q}
+                <span className="break-words">{q}</span>
               </button>
             ))}
           </div>
@@ -350,7 +350,7 @@ export function AiAssistantPanel({
             onKeyDown={onKeyDown}
             placeholder={t.assistant.placeholder}
             disabled={loading}
-            className="h-10 flex-1 rounded-full border border-input bg-background px-4 text-sm shadow-sm transition-colors placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+            className="h-10 min-w-0 flex-1 rounded-full border border-input bg-background px-4 text-sm shadow-sm transition-colors placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
             aria-label={t.assistant.placeholder}
           />
           <Button
@@ -364,7 +364,7 @@ export function AiAssistantPanel({
             <Send className="size-4" />
           </Button>
         </div>
-        <p className="mt-1.5 text-center text-[10px] text-muted-foreground">
+        <p className="mt-1.5 break-words text-center text-[10px] text-muted-foreground">
           {t.assistant.poweredBy}
         </p>
       </div>

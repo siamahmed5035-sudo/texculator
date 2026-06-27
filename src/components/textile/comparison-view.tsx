@@ -160,18 +160,18 @@ export function ComparisonView({ t }: Props) {
   const sameEntry = bothFilled && comparisonA!.id === comparisonB!.id;
 
   return (
-    <div className="mx-auto w-full max-w-5xl space-y-4">
+    <div className="w-full space-y-4">
       {/* Header */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-3">
-          <div className="flex size-11 items-center justify-center rounded-xl bg-primary/10 text-primary shadow-sm">
+        <div className="flex min-w-0 items-center gap-3">
+          <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary shadow-sm">
             <GitCompareArrows className="size-5" />
           </div>
-          <div>
-            <h1 className="text-xl font-bold tracking-tight sm:text-2xl">
+          <div className="min-w-0">
+            <h1 className="truncate text-xl font-bold tracking-tight sm:text-2xl">
               {t.comparison.title}
             </h1>
-            <p className="text-sm text-muted-foreground">{t.comparison.subtitle}</p>
+            <p className="truncate text-sm text-muted-foreground">{t.comparison.subtitle}</p>
           </div>
         </div>
         {bothFilled && (
@@ -188,7 +188,7 @@ export function ComparisonView({ t }: Props) {
       </div>
 
       {/* Two slots side-by-side */}
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid min-w-0 gap-4 grid-cols-1 sm:grid-cols-2">
         {comparisonA ? (
           <EntryCard
             entry={comparisonA}
@@ -232,10 +232,11 @@ export function ComparisonView({ t }: Props) {
           </p>
         </GlassCard>
       ) : bothFilled ? (
-        <GlassCard className="p-4 sm:p-5">
+        <GlassCard className="min-w-0 overflow-hidden p-4 sm:p-5">
           <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-muted-foreground">
             {t.comparison.title}
           </h2>
+          <div className="min-w-0 overflow-x-auto">
           <Table>
             <TableHeader>
               <TableRow>
@@ -274,6 +275,7 @@ export function ComparisonView({ t }: Props) {
               })}
             </TableBody>
           </Table>
+          </div>
         </GlassCard>
       ) : (
         <GlassCard className="p-6 text-center">

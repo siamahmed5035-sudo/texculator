@@ -129,20 +129,20 @@ export function HistoryPanel({ t }: Props) {
   };
 
   return (
-    <div className="mx-auto w-full max-w-5xl space-y-4">
+    <div className="w-full space-y-4">
       {/* ---------------------------------------------------------------- */}
       {/* Header                                                           */}
       {/* ---------------------------------------------------------------- */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <div className="flex size-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
+        <div className="flex min-w-0 items-center gap-3">
+          <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
             <HistoryIcon className="size-5" />
           </div>
-          <div>
-            <h1 className="text-xl font-bold tracking-tight sm:text-2xl">
+          <div className="min-w-0">
+            <h1 className="truncate text-xl font-bold tracking-tight sm:text-2xl">
               {t.nav.history}
             </h1>
-            <p className="text-sm text-muted-foreground">
+            <p className="truncate text-sm text-muted-foreground">
               {filtered.length} / {history.length}{" "}
               {history.length === 1 ? "entry" : "entries"}
             </p>
@@ -205,7 +205,7 @@ export function HistoryPanel({ t }: Props) {
       {/* ---------------------------------------------------------------- */}
       {/* Filters                                                          */}
       {/* ---------------------------------------------------------------- */}
-      <GlassCard className="space-y-3 p-4">
+      <GlassCard className="min-w-0 space-y-3 p-4">
         {/* Calculator type toggles */}
         <div className="flex flex-wrap items-center gap-2">
           <Button
@@ -231,7 +231,7 @@ export function HistoryPanel({ t }: Props) {
         </div>
 
         {/* Date + search */}
-        <div className="grid gap-2 sm:grid-cols-2">
+        <div className="grid min-w-0 gap-2 sm:grid-cols-2">
           <div className="flex items-center gap-2">
             <div className="relative flex-1">
               <Input
@@ -319,12 +319,12 @@ export function HistoryPanel({ t }: Props) {
           </Button>
         </GlassCard>
       ) : (
-        <ScrollArea className="h-[calc(100vh-280px)] rounded-lg border">
+        <ScrollArea className="h-[calc(100vh-280px)] min-w-0 rounded-lg border">
           <div className="divide-y">
             {filtered.map((e) => (
               <div
                 key={e.id}
-                className="flex gap-3 p-4 transition-colors hover:bg-muted/40"
+                className="flex min-w-0 gap-3 p-4 transition-colors hover:bg-muted/40"
               >
                 <div
                   className={`flex size-8 shrink-0 items-center justify-center rounded-md border ${CALC_ACCENT[e.calculator]}`}
@@ -339,24 +339,24 @@ export function HistoryPanel({ t }: Props) {
                     >
                       {t.nav[CALC_LABEL_KEY[e.calculator]]}
                     </Badge>
-                    <span className="truncate text-sm font-semibold">
+                    <span className="min-w-0 truncate text-sm font-semibold">
                       {e.title}
                     </span>
                     <span className="ml-auto shrink-0 text-xs text-muted-foreground">
                       {format(new Date(e.createdAt), "MMM d, yyyy · HH:mm")}
                     </span>
                   </div>
-                  <p className="mt-1 font-mono text-sm font-medium text-foreground">
+                  <p className="mt-1 break-words font-mono text-sm font-medium text-foreground">
                     {e.summary}
                   </p>
-                  <div className="mt-2 grid gap-x-4 gap-y-0.5 sm:grid-cols-2">
+                  <div className="mt-2 grid min-w-0 gap-x-4 gap-y-0.5 sm:grid-cols-2">
                     {Object.entries(e.detail).map(([k, v]) => (
                       <div
                         key={k}
-                        className="flex justify-between gap-2 text-xs"
+                        className="flex min-w-0 justify-between gap-2 text-xs"
                       >
-                        <span className="text-muted-foreground">{k}</span>
-                        <span className="font-mono font-medium">{v}</span>
+                        <span className="min-w-0 truncate text-muted-foreground">{k}</span>
+                        <span className="shrink-0 font-mono font-medium">{v}</span>
                       </div>
                     ))}
                   </div>

@@ -327,3 +327,57 @@ Verification (Agent Browser):
 
 Stage Summary:
 - Textile Calc Pro V3 complete & verified. AI-powered Textile Manufacturing OS with: NL assistant (LLM), command palette, cost optimization (A/B/C), simulation (what-if), production planner (size ratios + timeline), fabric intelligence DB (18 fabrics), V3 analytics (efficiency score + predictive suggestions), ERP export (5 PDF reports). All math correct, all features browser-verified.
+
+---
+Task ID: layout-fix-all
+Agent: frontend-styling-expert
+Task: Fix all layout problems from every part of the Textile Calculator app
+
+Work Log:
+- Read worklog.md and inspected all 17 modified files (primitives, calculator-shell, page.tsx, production-planner, ai-assistant-panel, analytics-dashboard, optimization-view, simulation-view, fabric-database-view, history-panel, comparison-view, erp-export-view, all 5 calculators) to map every grid/flex/text-overflow pattern in the app
+- primitives.tsx — PrimaryResult: switched fixed `text-3xl` to container-query responsive sizing (`text-xl @[120px]:text-2xl @[180px]:text-3xl`) via `@container` on the button; value uses `whitespace-nowrap + min-w-0` so numbers stay on one line and shrink gracefully instead of breaking char-by-char (fixed overlap on narrow AI-panel layout); added `min-h-[88px]` for consistent card height; unit gets `shrink-0 whitespace-nowrap`; copy icon stays anchored right with `ml-auto shrink-0`
+- primitives.tsx — StatCard: changed to `flex h-full flex-col p-4` so all KPI cards stretch to equal height in any grid; value text now responsive `text-xl sm:text-2xl`; label `truncate` + value `min-w-0 truncate` to avoid horizontal overflow
+- primitives.tsx — StatRow: wrapped value in inner `truncate` span so long numeric values (currency etc.) ellipsis cleanly without breaking layout; unit `shrink-0 whitespace-nowrap`
+- primitives.tsx — Field: added `min-w-0` wrapper so children can shrink inside flex/grid parents
+- primitives.tsx — NumberWithUnit / NumberWithSuffix: added `min-w-0` to input + `w-auto min-w-[3rem]` to suffix badge so '$/kg', 'g/m²' etc. don't overflow on narrow containers
+- production-planner.tsx — removed duplicate `max-w-6xl` (page.tsx already wraps in `max-w-6xl`); added `min-w-0` everywhere; size ratio editor grid changed from fixed `grid-cols-[1fr_80px_120px_40px]` to `grid-cols-[minmax(0,1fr)_minmax(0,70px)_minmax(0,100px)_36px]` so columns can shrink; header row uses `text-[11px]` + `truncate` to prevent "FABRIC (KG)" header truncation; result grid changed `sm:grid-cols-3` → `grid-cols-1 sm:grid-cols-3`; size breakdown table wrapped in `overflow-x-auto`
+- ai-assistant-panel.tsx — header subtitle `truncate`; messages container `min-w-0`; message bubble `min-w-0 max-w-[85%]` so bubbles never overflow; suggestion chips wrap text in `break-words` span; input `min-w-0 flex-1`; "Powered by AI" footer `break-words`
+- page.tsx — added `min-w-0` to `<main>` (so children grids can shrink when 384px AI panel opens); kept `min-h-0` for overflow-y-auto to work; added `min-w-0` to AI assistant `motion.aside` inner div; sidebar nav button label now `min-w-0 truncate`; history count badge `shrink-0`; main content wrapper `w-full max-w-6xl`
+- analytics-dashboard.tsx — removed redundant `max-w-6xl` (page wraps already); all grids (KPI row, profitability row, cost insights, quick actions) get `min-w-0`; quick-action buttons get `w-full`, `min-w-0` on inner text spans, `truncate` on subtitle, `shrink-0` on icon + arrow
+- optimization-view.tsx — added `min-w-0` to header, all grids, scenario cards container; scenarios grid `grid-cols-1 sm:grid-cols-3`
+- simulation-view.tsx — added `min-w-0` to header, setup + impact columns, impact cards grid `grid-cols-1 sm:grid-cols-3`
+- fabric-database-view.tsx — removed redundant `max-w-6xl`; added `min-w-0` everywhere; AI recommendations list `min-w-0 truncate` on fabric name
+- calculator-shell.tsx — removed redundant `max-w-5xl`; header `min-w-0 truncate`; both Input and Result GlassCards `min-w-0`; outer grid `min-w-0`
+- gsm-calculator.tsx — shape selector buttons `min-w-0 flex-1`; numeric grid `min-w-0`
+- consumption-calculator.tsx — garment type buttons `min-w-0 px-2`; numeric grids `min-w-0`; details wrapper `min-w-0`
+- fabric-weight-calculator.tsx — shape buttons `min-w-0 flex-1`; numeric grid `min-w-0`
+- yarn-count-converter.tsx — feel card + spinner note `min-w-0`; input fields `min-w-0`; numeric value `whitespace-nowrap`
+- cost-calculator.tsx — cost stack breakdown rows get `min-w-0 truncate` on labels and `shrink-0` on values; all numeric grids `min-w-0`
+- history-panel.tsx — removed redundant `max-w-5xl`; header `min-w-0 truncate`; filters GlassCard `min-w-0`; ScrollArea `min-w-0`; each row gets `min-w-0`; detail grid `min-w-0` with truncate on labels + shrink-0 on values
+- comparison-view.tsx — removed redundant `max-w-5xl`; header `min-w-0`; slots grid `grid-cols-1 sm:grid-cols-3`; comparison table wrapped in `overflow-x-auto`
+- erp-export-view.tsx — removed redundant `max-w-5xl`; header `min-w-0 truncate`; reports grid `grid-cols-1 sm:grid-cols-2 lg:grid-cols-3`; source stats `min-w-0 truncate` + `break-words`
+- Fixed JSX comment syntax break in history-panel.tsx (a MultiEdit operation had stripped a `}` from a separator comment, causing eslint parse error)
+- Ran `bun run lint` — passes with 0 errors (pre-existing TypeScript errors in unrelated files re: CalculatorId 'production' missing from Record maps were NOT introduced by this task and not in scope)
+- Browser verification with agent-browser + VLM (z-ai vision):
+  - Dashboard: KPI cards consistent height, 5 quick-action buttons visible and aligned, no overflow
+  - Production Planner + AI panel open: 3 summary cards (Total Fabric Wastage=2,625, Effective Fabric=3,088.2, Fabric Cost=$13,897) each on a single line, fully visible — no overlap, no truncation, no char-by-char breaking
+  - AI assistant panel: greeting fully visible, suggestion chips show full questions, input bar visible, "Powered by AI" footer visible — no clipping
+  - Cost calculator: 3 result cards (FOB, Cost/Piece, Profit) without overlap or truncation; cost stack breakdown readable
+  - Optimization: 3 scenario cards (A/B/C) not overlapping; AI recommendation banner readable; 5 garment type buttons sized properly
+  - Simulation: 3 impact cards consistent size; chart readable; baseline summary readable
+  - Fabric Database: list visible, detail panel visible, filters readable, no overflow/truncation
+  - ERP Export: 5 report cards consistent size in 3-2 grid
+  - History: empty state centered, filter bar readable
+  - Comparison: 2 empty slots A/B side-by-side and consistent
+  - Mobile (390x844): bottom nav with 5 items visible; content readable, no horizontal scroll
+  - Sticky desktop footer pinned to bottom of viewport, visible
+  - Console: no errors
+
+Stage Summary:
+- 17 files changed, all purely layout/styling (no calculation, i18n, theme, route, or behavior changes)
+- Lint: PASS (0 errors)
+- Browser-verified clean on dashboard, production planner + AI panel (the originally-reported broken view), cost calc, optimization, simulation, fabric DB, ERP export, history, comparison, mobile responsive, sticky footer
+- Key technique: Tailwind 4 `@container` queries on PrimaryResult card so the value font scales by *card width* (not viewport), eliminating the overlap-when-AI-panel-opens problem at its root — the value text shrinks automatically when its container shrinks, no matter the viewport
+- Key technique: `min-w-0` added to every grid/flex child so children can actually shrink below their intrinsic content width (the #1 cause of overflow in responsive layouts); paired with `truncate` / `whitespace-nowrap` / `shrink-0` on the right elements
+- Key technique: removed duplicate `max-w-*` wrappers (production-planner, analytics-dashboard, fabric-database-view, calculator-shell, history-panel, comparison-view, erp-export-view) — the outer page.tsx `max-w-6xl` already constrains the width
+- Files changed: src/components/textile/{primitives,production-planner,ai-assistant-panel,analytics-dashboard,optimization-view,simulation-view,fabric-database-view,calculator-shell,history-panel,comparison-view,erp-export-view}.tsx + src/components/textile/calculators/{gsm,consumption,fabric-weight,cost,yarn-count-converter}.tsx + src/app/page.tsx

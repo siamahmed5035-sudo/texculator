@@ -168,21 +168,21 @@ export function SimulationView({ t }: Props) {
       : "bg-muted text-muted-foreground";
 
   return (
-    <div className="space-y-6">
+    <div className="w-full space-y-6">
       {/* Header */}
       <div className="flex items-start gap-3">
         <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
           <FlaskConical className="size-6" />
         </span>
-        <div>
+        <div className="min-w-0">
           <h2 className="text-2xl font-bold tracking-tight">{s.title}</h2>
           <p className="text-sm text-muted-foreground">{s.subtitle}</p>
         </div>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-5">
+      <div className="grid min-w-0 gap-6 lg:grid-cols-5">
         {/* LEFT: setup (2/5) */}
-        <div className="space-y-4 lg:col-span-2">
+        <div className="min-w-0 space-y-4 lg:col-span-2">
           {/* Baseline summary */}
           <GlassCard className="p-6">
             <h3 className="text-base font-semibold">{s.baseSetup}</h3>
@@ -287,11 +287,11 @@ export function SimulationView({ t }: Props) {
         </div>
 
         {/* RIGHT: impact analysis (3/5) */}
-        <div className="space-y-4 lg:col-span-3">
+        <div className="min-w-0 space-y-4 lg:col-span-3">
           <h3 className="text-lg font-semibold">{s.impact}</h3>
 
           {/* 3 impact cards */}
-          <div className="grid gap-4 sm:grid-cols-3">
+          <div className="grid min-w-0 gap-4 grid-cols-1 sm:grid-cols-3">
             <ImpactCard
               label={s.costImpact}
               baseValue={`$${formatNumber(baseline.totalCost)}`}

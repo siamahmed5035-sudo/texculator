@@ -396,9 +396,9 @@ export default function Home() {
         {/* Main content (resizes when assistant open) */}
         <main
           id="main-scroll"
-          className="flex-1 min-h-0 overflow-y-auto scroll-engineering pb-24 md:pb-0 transition-[margin] duration-200"
+          className="min-h-0 min-w-0 flex-1 overflow-y-auto scroll-engineering pb-24 md:pb-0 transition-[margin] duration-200"
         >
-          <div className="mx-auto max-w-6xl p-4 sm:p-6 lg:p-8">
+          <div className="mx-auto w-full max-w-6xl p-4 sm:p-6 lg:p-8">
             <AnimatePresence mode="wait">
               <motion.div
                 key={view}
@@ -437,7 +437,7 @@ export default function Home() {
               transition={{ duration: 0.25, ease: "easeOut" }}
               className="hidden md:block shrink-0 border-l bg-sidebar/60 backdrop-blur overflow-hidden no-print"
             >
-              <div className="relative h-full w-[384px]">
+              <div className="relative h-full w-[384px] min-w-0">
                 <AiAssistantPanel
                   t={t}
                   onNavigate={navigate}
@@ -585,11 +585,11 @@ function NavGroup({
               />
             )}
             <span className="relative z-10 shrink-0">{item.icon}</span>
-            {!collapsed && <span className="relative z-10 truncate">{item.label}</span>}
+            {!collapsed && <span className="relative z-10 min-w-0 truncate">{item.label}</span>}
             {!collapsed && item.id === "history" && historyCount > 0 && (
               <span
                 className={cn(
-                  "relative z-10 ml-auto rounded-full px-1.5 py-0.5 text-[11px] font-semibold tabular-nums",
+                  "relative z-10 ml-auto shrink-0 rounded-full px-1.5 py-0.5 text-[11px] font-semibold tabular-nums",
                   active ? "bg-primary-foreground/20 text-primary-foreground" : "bg-primary/15 text-primary"
                 )}
               >
