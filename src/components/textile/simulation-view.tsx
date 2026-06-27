@@ -180,9 +180,9 @@ export function SimulationView({ t }: Props) {
         </div>
       </div>
 
-      <div className="grid min-w-0 gap-6 lg:grid-cols-5">
+      <div className="grid min-w-0 gap-6 @[750px]:grid-cols-5">
         {/* LEFT: setup (2/5) */}
-        <div className="min-w-0 space-y-4 lg:col-span-2">
+        <div className="min-w-0 space-y-4 @[750px]:col-span-2">
           {/* Baseline summary */}
           <GlassCard className="p-6">
             <h3 className="text-base font-semibold">{s.baseSetup}</h3>
@@ -287,11 +287,11 @@ export function SimulationView({ t }: Props) {
         </div>
 
         {/* RIGHT: impact analysis (3/5) */}
-        <div className="min-w-0 space-y-4 lg:col-span-3">
+        <div className="min-w-0 space-y-4 @[750px]:col-span-3">
           <h3 className="text-lg font-semibold">{s.impact}</h3>
 
           {/* 3 impact cards */}
-          <div className="grid min-w-0 gap-4 grid-cols-1 sm:grid-cols-3">
+          <div className="grid min-w-0 gap-4 grid-cols-1 @[500px]:grid-cols-3">
             <ImpactCard
               label={s.costImpact}
               baseValue={`$${formatNumber(baseline.totalCost)}`}

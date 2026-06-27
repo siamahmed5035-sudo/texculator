@@ -248,7 +248,7 @@ export function NumberWithUnit({
   ariaLabel?: string;
 }) {
   return (
-    <div className="flex min-w-0 gap-2">
+    <div className="flex min-w-0 gap-2 overflow-hidden @container">
       <input
         type="number"
         inputMode="decimal"
@@ -256,13 +256,13 @@ export function NumberWithUnit({
         value={value}
         onChange={(e) => onValueChange(e.target.value)}
         placeholder={placeholder}
-        className="h-11 min-w-0 flex-1 rounded-md border border-input bg-transparent px-3 py-1 text-base shadow-sm transition-colors placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"
+        className="h-11 min-w-0 flex-1 rounded-md border border-input bg-transparent px-2 py-1 text-sm shadow-sm transition-colors placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring @[120px]:px-3 @[120px]:text-base"
       />
       <select
         aria-label={`${ariaLabel ?? "value"} unit`}
         value={unit}
         onChange={(e) => onUnitChange(e.target.value)}
-        className="h-11 w-20 shrink-0 rounded-md border border-input bg-transparent px-2 py-1 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="h-11 w-16 shrink-0 rounded-md border border-input bg-transparent px-1 py-1 text-xs shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring @[120px]:w-20 @[120px]:px-2 @[120px]:text-sm"
       >
         {units.map((u) => (
           <option key={u.value} value={u.value}>
@@ -289,7 +289,7 @@ export function NumberWithSuffix({
   ariaLabel?: string;
 }) {
   return (
-    <div className="flex min-w-0 gap-2">
+    <div className="flex min-w-0 gap-2 overflow-hidden @container">
       <input
         type="number"
         inputMode="decimal"
@@ -297,9 +297,9 @@ export function NumberWithSuffix({
         value={value}
         onChange={(e) => onValueChange(e.target.value)}
         placeholder={placeholder}
-        className="h-11 min-w-0 flex-1 rounded-md border border-input bg-transparent px-3 py-1 text-base shadow-sm transition-colors placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"
+        className="h-11 min-w-0 flex-1 rounded-md border border-input bg-transparent px-2 py-1 text-sm shadow-sm transition-colors placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring @[120px]:px-3 @[120px]:text-base"
       />
-      <span className="flex h-11 w-auto min-w-[3rem] shrink-0 items-center justify-center rounded-md border border-input bg-muted px-2 text-center text-xs font-medium text-muted-foreground sm:text-sm">
+      <span className="flex h-11 w-auto min-w-[2.25rem] shrink-0 items-center justify-center rounded-md border border-input bg-muted px-1 text-center text-xs font-medium text-muted-foreground @[120px]:min-w-[3rem] @[120px]:px-2 @[120px]:text-sm">
         {suffix}
       </span>
     </div>

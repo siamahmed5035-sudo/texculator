@@ -142,14 +142,14 @@ export function OptimizationView({ t }: Props) {
         </div>
       </div>
 
-      <div className="grid min-w-0 gap-6 lg:grid-cols-5">
+      <div className="grid min-w-0 gap-6 @[750px]:grid-cols-5">
         {/* LEFT: baseline setup (2/5) */}
-        <GlassCard className="min-w-0 p-6 lg:col-span-2">
+        <GlassCard className="min-w-0 p-6 @[750px]:col-span-2">
           <h3 className="text-lg font-semibold">{o.baseSetup}</h3>
           <div className="mt-4 space-y-4">
             {/* Garment type — 5 buttons */}
             <Field label={o.garmentType}>
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+              <div className="grid grid-cols-2 gap-2 @[400px]:grid-cols-5">
                 {GARMENT_TYPES.map((gt) => (
                   <button
                     key={gt}
@@ -170,7 +170,7 @@ export function OptimizationView({ t }: Props) {
             </Field>
 
             {/* Numeric inputs */}
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid gap-4 grid-cols-1 @[450px]:grid-cols-2">
               <Field label={o.quantity}>
                 <NumberWithSuffix
                   value={quantity}
@@ -271,9 +271,9 @@ export function OptimizationView({ t }: Props) {
         </GlassCard>
 
         {/* RIGHT: scenarios (3/5) */}
-        <div id="opt-scenarios" className="min-w-0 space-y-4 lg:col-span-3">
+        <div id="opt-scenarios" className="min-w-0 space-y-4 @[750px]:col-span-3">
           <h3 className="text-lg font-semibold">{o.scenarios}</h3>
-          <div className="grid min-w-0 gap-4 grid-cols-1 sm:grid-cols-3">
+          <div className="grid min-w-0 gap-4 grid-cols-1 @[500px]:grid-cols-3">
             {result.scenarios.map((scn, idx) => (
               <ScenarioCard
                 key={`${scn.id}-${highlightKey}`}
@@ -296,7 +296,7 @@ export function OptimizationView({ t }: Props) {
                 <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
                   {result.recommendation}
                 </p>
-                <div className="mt-3 grid gap-x-6 gap-y-1 sm:grid-cols-2">
+                <div className="mt-3 grid gap-x-6 gap-y-1 @[450px]:grid-cols-2">
                   <StatRow
                     label="Base cost / piece"
                     value={`$${formatNumber(result.baseCostPerPiece)}`}
@@ -363,16 +363,16 @@ function ScenarioCard({
         )}
       >
         {/* Header */}
-        <div className="mb-3 flex items-start justify-between gap-2">
-          <div className="min-w-0">
-            <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+        <div className="mb-3 flex items-start justify-between gap-2 overflow-hidden">
+          <div className="min-w-0 flex-1 overflow-hidden">
+            <p className="truncate text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
               {scenario.id === "A"
                 ? o.scenarioA
                 : scenario.id === "B"
                 ? o.scenarioB
                 : o.scenarioC}
             </p>
-            <h4 className="text-sm font-bold leading-tight">{scenario.label}</h4>
+            <h4 className="truncate text-sm font-bold leading-tight">{scenario.label}</h4>
           </div>
           <div className="flex flex-col items-end gap-1">
             {isBest && (

@@ -251,7 +251,7 @@ export function ErpExportView({ t }: { t: Translation }) {
       )}
 
       {/* Reports grid */}
-      <div className="grid min-w-0 gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid min-w-0 gap-4 grid-cols-1 @[400px]:grid-cols-2 @[700px]:grid-cols-3">
         {reports.map((r) => (
           <GlassCard key={r.id} hover className={`flex h-full min-w-0 flex-col gap-3 bg-gradient-to-br ${r.accent} p-5`}>
             <div className="flex items-start justify-between">
@@ -282,7 +282,7 @@ export function ErpExportView({ t }: { t: Translation }) {
           <h3 className="mb-3 text-sm font-semibold uppercase tracking-wide text-muted-foreground">
             Source Data (from your saved calculations)
           </h3>
-          <div className="grid min-w-0 gap-3 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid min-w-0 gap-3 grid-cols-1 @[400px]:grid-cols-2 @[600px]:grid-cols-4">
             <SourceStat label="Last GSM" value={lastGsm ? `${formatNumber(lastGsm.metrics.gsm)} g/m²` : "—"} />
             <SourceStat label="Last Consumption" value={lastConsumption ? `${formatNumber(lastConsumption.metrics.fabricWeightKg)} kg/pc` : "—"} />
             <SourceStat label="Last FOB" value={lastCost ? `$${formatNumber(lastCost.metrics.fobPerPiece)}/pc` : "—"} />

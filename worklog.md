@@ -451,3 +451,39 @@ Verification (programmatic + VLM):
 
 Stage Summary:
 - 3 root-cause fixes in shared primitives (StatRow, PrimaryResult, quick action buttons) resolved overflow across ALL views. The key insight: `truncate` class requires `display: block` (not inline span) for overflow:hidden to work. All 13 views + mobile now pass programmatic overflow check AND VLM visual audit.
+
+---
+Task ID: fix-ai-panel-layout
+Agent: main
+Task: Fix layout errors in all tools when AI assistant panel is opened
+
+Work Log:
+- Root cause: All CSS breakpoints (lg:, sm:) are viewport-based (1440px), but when the 384px AI panel opens, the actual content area shrinks from ~1088px to ~736px. Viewport breakpoints don't adapt → grids stay multi-column even when too narrow → overflow.
+- Solution: Added `@container` to the main content wrapper in page.tsx, then converted ALL viewport breakpoints (lg:, sm:) to container queries (@[Npx]:) in every view so layouts adapt to actual content width, not viewport width.
+
+Files changed:
+1. src/app/page.tsx — Added `@container` to main content wrapper div
+2. src/components/textile/calculator-shell.tsx — lg:grid-cols-5 → @[750px]:grid-cols-5; lg:col-span-3/2 → @[750px]:col-span-3/2 (stacks inputs/results when AI panel opens)
+3. src/components/textile/calculators/consumption-calculator.tsx — sm:grid-cols-5 → @[400px]:grid-cols-5; sm:grid-cols-2 lg:grid-cols-3 → grid-cols-1 @[500px]:grid-cols-2 @[800px]:grid-cols-3; lg:grid-cols-4 → grid-cols-2 @[400px]:grid-cols-4
+4. src/components/textile/calculators/gsm-calculator.tsx — sm:grid-cols-2 → grid-cols-1 @[450px]:grid-cols-2
+5. src/components/textile/calculators/cost-calculator.tsx — sm:grid-cols-2 → grid-cols-1 @[450px]:grid-cols-2 (2 instances)
+6. src/components/textile/calculators/fabric-weight-calculator.tsx — sm:grid-cols-2 → grid-cols-1 @[450px]:grid-cols-2
+7. src/components/textile/calculators/yarn-count-converter.tsx — sm:grid-cols-2 → grid-cols-1 @[450px]:grid-cols-2
+8. src/components/textile/optimization-view.tsx — lg:grid-cols-5 → @[750px]:grid-cols-5; lg:col-span-2/3 → @[750px]:col-span-2/3; sm:grid-cols-5 → @[400px]:grid-cols-5; sm:grid-cols-2 → @[450px]:grid-cols-2; sm:grid-cols-3 → @[500px]:grid-cols-3; scenario card header: added overflow-hidden + truncate on label/title
+9. src/components/textile/simulation-view.tsx — lg:grid-cols-5 → @[750px]:grid-cols-5; lg:col-span-2/3 → @[750px]:col-span-2/3; sm:grid-cols-3 → @[500px]:grid-cols-3
+10. src/components/textile/production-planner.tsx — lg:grid-cols-2 → @[750px]:grid-cols-2; sm:grid-cols-2 → grid-cols-1 @[450px]:grid-cols-2; sm:grid-cols-3 → @[500px]:grid-cols-3
+11. src/components/textile/fabric-database-view.tsx — lg:grid-cols-3 → @[750px]:grid-cols-3; lg:col-span-2/1 → @[750px]:col-span-2/1
+12. src/components/textile/analytics-dashboard.tsx — sm:grid-cols-2 lg:grid-cols-4 → grid-cols-1 @[400px]:grid-cols-2 @[700px]:grid-cols-4; sm:grid-cols-2 lg:grid-cols-3 → grid-cols-1 @[400px]:grid-cols-2 @[700px]:grid-cols-3; lg:grid-cols-3 → grid-cols-1 @[700px]:grid-cols-3; lg:col-span-1/2 → @[700px]:col-span-1/2; sm:grid-cols-2 lg:grid-cols-5 → grid-cols-1 @[400px]:grid-cols-2 @[700px]:grid-cols-5; efficiency score: added overflow-hidden + truncate + line-clamp-2
+13. src/components/textile/erp-export-view.tsx — sm:grid-cols-2 lg:grid-cols-3 → grid-cols-1 @[400px]:grid-cols-2 @[700px]:grid-cols-3; sm:grid-cols-2 lg:grid-cols-4 → grid-cols-1 @[400px]:grid-cols-2 @[600px]:grid-cols-4
+14. src/components/textile/comparison-view.tsx — sm:grid-cols-2 → grid-cols-1 @[450px]:grid-cols-2
+15. src/components/textile/history-panel.tsx — sm:grid-cols-2 → grid-cols-1 @[450px]:grid-cols-2 (2 instances)
+16. src/components/textile/primitives.tsx — NumberWithSuffix: added @container + overflow-hidden, suffix min-w reduced to 2.25rem on narrow, padding/text responsive via @[120px]; NumberWithUnit: same treatment, select width responsive w-16 → @[120px]:w-20
+
+Verification:
+- All 13 views tested WITH AI panel open: 0 overflow issues (programmatic scrollWidth > clientWidth check)
+- VLM visual audit: dashboard, production, optimization, consumption with AI panel — all CLEAN
+- npx tsc --noEmit: 0 errors in src/
+- bun run lint: 0 errors
+
+Stage Summary:
+- Root cause was viewport-based CSS breakpoints (lg:, sm:) not adapting when AI panel shrunk the content area. Fixed by converting ALL layout breakpoints across 16 files to CSS container queries (@[Npx]:) relative to the main content wrapper. Now when the AI panel opens, layouts automatically stack/simplify to fit the narrower content area. Every view verified clean with AI panel open.

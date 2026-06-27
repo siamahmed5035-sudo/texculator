@@ -320,7 +320,7 @@ export function CostCalculator({ t, onSave }: Props) {
       }
     >
       {/* Cost basis + currency */}
-      <div className="grid min-w-0 gap-4 sm:grid-cols-2">
+      <div className="grid min-w-0 gap-4 grid-cols-1 @[450px]:grid-cols-2">
         <Field label={c.costBasis}>
           <div className="grid grid-cols-2 gap-2">
             <button
@@ -369,7 +369,7 @@ export function CostCalculator({ t, onSave }: Props) {
       </div>
 
       {/* Numeric inputs */}
-      <div className="grid min-w-0 gap-4 sm:grid-cols-2">
+      <div className="grid min-w-0 gap-4 grid-cols-1 @[450px]:grid-cols-2">
         <Field label={c.fabricUnitCost}>
           <NumberWithSuffix
             value={fabricUnitCost}

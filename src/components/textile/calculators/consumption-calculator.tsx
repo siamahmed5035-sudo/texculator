@@ -249,7 +249,7 @@ export function ConsumptionCalculator({ t, onSave }: Props) {
       }
     >
       <Field label={cm.garmentType}>
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+        <div className="grid grid-cols-2 gap-2 @[400px]:grid-cols-5">
           {GARMENT_TYPES.map((gt) => (
             <button
               key={gt}
@@ -269,7 +269,7 @@ export function ConsumptionCalculator({ t, onSave }: Props) {
         </div>
       </Field>
 
-      <div className="grid min-w-0 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid min-w-0 gap-4 grid-cols-1 @[500px]:grid-cols-2 @[800px]:grid-cols-3">
         <Field label={c.bodyLength}>
           <NumberWithSuffix
             value={bodyLength}
@@ -324,7 +324,7 @@ export function ConsumptionCalculator({ t, onSave }: Props) {
         <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
           {cm.details}
         </p>
-        <div className="grid min-w-0 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid min-w-0 gap-4 grid-cols-2 @[400px]:grid-cols-4">
           <Field label={cm.gsm}>
             <NumberWithSuffix
               value={gsm}

@@ -236,7 +236,7 @@ export function HistoryPanel({ t }: Props) {
         </div>
 
         {/* Date + search */}
-        <div className="grid min-w-0 gap-2 sm:grid-cols-2">
+        <div className="grid min-w-0 gap-2 grid-cols-1 @[450px]:grid-cols-2">
           <div className="flex items-center gap-2">
             <div className="relative flex-1">
               <Input
@@ -354,7 +354,7 @@ export function HistoryPanel({ t }: Props) {
                   <p className="mt-1 break-words font-mono text-sm font-medium text-foreground">
                     {e.summary}
                   </p>
-                  <div className="mt-2 grid min-w-0 gap-x-4 gap-y-0.5 sm:grid-cols-2">
+                  <div className="mt-2 grid min-w-0 gap-x-4 gap-y-0.5 grid-cols-1 @[450px]:grid-cols-2">
                     {Object.entries(e.detail).map(([k, v]) => (
                       <div
                         key={k}
