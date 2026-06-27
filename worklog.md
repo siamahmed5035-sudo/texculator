@@ -487,3 +487,31 @@ Verification:
 
 Stage Summary:
 - Root cause was viewport-based CSS breakpoints (lg:, sm:) not adapting when AI panel shrunk the content area. Fixed by converting ALL layout breakpoints across 16 files to CSS container queries (@[Npx]:) relative to the main content wrapper. Now when the AI panel opens, layouts automatically stack/simplify to fit the narrower content area. Every view verified clean with AI panel open.
+
+---
+Task ID: fix-scenario-card-clarity
+Agent: main
+Task: Fix unclear/truncated scenario cards in Cost Optimizer — change layout so all text is readable
+
+Work Log:
+- User reported scenario cards in Cost Optimizer were "not clearly understandable" — VLM analysis confirmed: labels truncated ("A — CUR..."), fabric names truncated ("Cotton Pi..."), consumption values truncated ("0 ... kg")
+- Root cause: 3-column grid at @[500px] made cards too narrow (~178px content), and StatRow's truncate class cut off text
+- Fix (ONLY touched optimization-view.tsx scenario cards, nothing else):
+  1. Changed grid breakpoint: @[500px]:grid-cols-3 → @[450px]:grid-cols-2 @[800px]:grid-cols-3 (cards stack to 2 cols at medium width, 3 cols only when wide enough)
+  2. Scenario header label: `truncate` → `break-words` (wraps to multiple lines instead of cutting off)
+  3. Scenario header title: `truncate` → `break-words leading-tight` (wraps instead of cutting)
+  4. Replaced 5 StatRows with custom layout:
+     - Total/Cost-per-kg/Consumption: inline flex with `shrink-0` on both label and value (no truncation)
+     - Fabric name: stacked layout (label above, full fabric name below with `break-words`) — so "Cotton Piqué Jersey" wraps fully
+     - GSM/Consumption: unit shown as smaller text after value
+  5. Removed `overflow-hidden` from header container so text can wrap freely
+
+Verification (VLM):
+- Card A: "A — CURRENT BASELINE" fully visible, fabric "Cotton Piqué" fully visible, consumption "0.15 kg" fully visible
+- Card B: "B — OPTIMIZED" fully visible, fabric fully visible, consumption "0.15 kg" fully visible  
+- Card C: "C — PREMIUM" fully visible, fabric "Cotton-Lycra Jersey (2%)" fully visible, consumption "0.1575 kg" fully visible
+- All stat values ($1.52, $7,618.75, 160 g/m², $4.5/kg, etc.) clearly legible
+- Lint: clean (0 errors)
+
+Stage Summary:
+- Scenario cards now show full text without any truncation. Labels wrap instead of being cut off, fabric names display completely, and all numeric values are fully visible. Only optimization-view.tsx was modified — no other files touched.

@@ -273,7 +273,7 @@ export function OptimizationView({ t }: Props) {
         {/* RIGHT: scenarios (3/5) */}
         <div id="opt-scenarios" className="min-w-0 space-y-4 @[750px]:col-span-3">
           <h3 className="text-lg font-semibold">{o.scenarios}</h3>
-          <div className="grid min-w-0 gap-4 grid-cols-1 @[500px]:grid-cols-3">
+          <div className="grid min-w-0 gap-4 grid-cols-1 @[450px]:grid-cols-2 @[800px]:grid-cols-3">
             {result.scenarios.map((scn, idx) => (
               <ScenarioCard
                 key={`${scn.id}-${highlightKey}`}
@@ -363,16 +363,16 @@ function ScenarioCard({
         )}
       >
         {/* Header */}
-        <div className="mb-3 flex items-start justify-between gap-2 overflow-hidden">
-          <div className="min-w-0 flex-1 overflow-hidden">
-            <p className="truncate text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+        <div className="mb-3 flex items-start justify-between gap-2">
+          <div className="min-w-0 flex-1">
+            <p className="break-words text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
               {scenario.id === "A"
                 ? o.scenarioA
                 : scenario.id === "B"
                 ? o.scenarioB
                 : o.scenarioC}
             </p>
-            <h4 className="truncate text-sm font-bold leading-tight">{scenario.label}</h4>
+            <h4 className="break-words text-sm font-bold leading-tight">{scenario.label}</h4>
           </div>
           <div className="flex flex-col items-end gap-1">
             {isBest && (
@@ -424,26 +424,38 @@ function ScenarioCard({
         </div>
 
         {/* Stat rows */}
-        <div className="mb-3">
-          <StatRow
-            label="Total"
-            value={`$${formatNumber(scenario.totalCost)}`}
-          />
-          <StatRow label="Fabric" value={scenario.fabric.name} />
-          <StatRow
-            label="GSM"
-            value={formatNumber(scenario.gsm)}
-            unit="g/m²"
-          />
-          <StatRow
-            label="Cost / kg"
-            value={`$${formatNumber(scenario.fabricCostPerKg)}`}
-          />
-          <StatRow
-            label="Consumption"
-            value={formatNumber(scenario.consumptionKg)}
-            unit="kg"
-          />
+        <div className="mb-3 space-y-2">
+          <div className="flex items-center justify-between gap-2 border-b border-border/50 pb-2">
+            <span className="shrink-0 text-sm text-muted-foreground">Total</span>
+            <span className="shrink-0 font-mono text-sm font-medium tabular-nums text-foreground">
+              ${formatNumber(scenario.totalCost)}
+            </span>
+          </div>
+          {/* Fabric — stacked so full name wraps without truncation */}
+          <div className="border-b border-border/50 pb-2">
+            <span className="block text-sm text-muted-foreground">Fabric</span>
+            <span className="mt-0.5 block break-words text-sm font-medium text-foreground">
+              {scenario.fabric.name}
+            </span>
+          </div>
+          <div className="flex items-center justify-between gap-2 border-b border-border/50 pb-2">
+            <span className="shrink-0 text-sm text-muted-foreground">GSM</span>
+            <span className="shrink-0 font-mono text-sm font-medium tabular-nums text-foreground">
+              {formatNumber(scenario.gsm)} <span className="text-xs text-muted-foreground">g/m²</span>
+            </span>
+          </div>
+          <div className="flex items-center justify-between gap-2 border-b border-border/50 pb-2">
+            <span className="shrink-0 text-sm text-muted-foreground">Cost / kg</span>
+            <span className="shrink-0 font-mono text-sm font-medium tabular-nums text-foreground">
+              ${formatNumber(scenario.fabricCostPerKg)}
+            </span>
+          </div>
+          <div className="flex items-center justify-between gap-2 pb-1">
+            <span className="shrink-0 text-sm text-muted-foreground">Consumption</span>
+            <span className="shrink-0 font-mono text-sm font-medium tabular-nums text-foreground">
+              {formatNumber(scenario.consumptionKg)} <span className="text-xs text-muted-foreground">kg</span>
+            </span>
+          </div>
         </div>
 
         {/* Quality */}
