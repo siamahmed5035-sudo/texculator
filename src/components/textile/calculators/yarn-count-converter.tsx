@@ -184,7 +184,7 @@ export function YarnCountConverter({ t, onSave }: Props) {
         </ResultGroup>
       }
     >
-      <div className="grid min-w-0 gap-4 grid-cols-1 @[450px]:grid-cols-2">
+      <div className="grid min-w-0 gap-4 sm:grid-cols-2">
         <Field label={c.inputValue}>
           <input
             type="number"

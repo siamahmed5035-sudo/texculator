@@ -87,8 +87,8 @@ export function CalculatorShell({
         </div>
       </motion.div>
 
-      <div className="grid min-w-0 gap-4 @[750px]:grid-cols-5">
-        <GlassCard className="min-w-0 p-5 @[750px]:col-span-3">
+      <div className="grid min-w-0 gap-4 lg:grid-cols-5">
+        <GlassCard className="min-w-0 p-5 lg:col-span-3">
           <div className="mb-3 flex items-center justify-between">
             <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
               Inputs
@@ -97,7 +97,7 @@ export function CalculatorShell({
           <div className="space-y-4">{children}</div>
         </GlassCard>
 
-        <GlassCard className="min-w-0 border-primary/20 bg-gradient-to-br from-primary/5 to-transparent p-5 @[750px]:col-span-2">
+        <GlassCard className="min-w-0 border-primary/20 bg-gradient-to-br from-primary/5 to-transparent p-5 lg:col-span-2">
           <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-muted-foreground">
             Result
           </h2>

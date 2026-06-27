@@ -117,21 +117,21 @@ export function PrimaryResult({
       type="button"
       onClick={copy}
       className={cn(
-        "group @container flex min-h-[80px] w-full flex-col rounded-xl border p-3 text-left transition-all hover:shadow-sm @[140px]:min-h-[88px] @[140px]:p-4",
+        "group @container flex min-h-[88px] w-full flex-col rounded-xl border p-4 text-left transition-all hover:shadow-sm",
         accent
           ? "border-primary/30 bg-primary/5 hover:bg-primary/10"
           : "border-border bg-card hover:bg-muted/50"
       )}
     >
-      <p className="min-w-0 break-words text-[10px] font-medium uppercase leading-tight tracking-wide text-muted-foreground @[140px]:text-xs">
+      <p className="min-w-0 break-words text-xs font-medium uppercase leading-tight tracking-wide text-muted-foreground">
         {label}
       </p>
-      <div className="mt-1 flex min-w-0 items-baseline gap-1 @[140px]:gap-1.5">
-        <span className="block min-w-0 truncate font-mono text-base font-bold tabular-nums text-foreground @[140px]:text-lg @[180px]:text-xl @[220px]:text-2xl @[280px]:text-3xl">
+      <div className="mt-1 flex min-w-0 items-baseline gap-1.5">
+        <span className="min-w-0 whitespace-nowrap font-mono text-xl font-bold tabular-nums text-foreground @[120px]:text-2xl @[180px]:text-3xl">
           {value}
         </span>
-        {unit && <span className="shrink-0 whitespace-nowrap text-xs font-medium text-muted-foreground @[140px]:text-sm">{unit}</span>}
-        <span className="ml-auto hidden shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 @[180px]:inline-flex">
+        {unit && <span className="shrink-0 whitespace-nowrap text-sm font-medium text-muted-foreground">{unit}</span>}
+        <span className="ml-auto shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100">
           {copied ? <Check className="size-4 text-emerald-500" /> : <Copy className="size-4" />}
         </span>
       </div>
@@ -141,12 +141,10 @@ export function PrimaryResult({
 
 export function StatRow({ label, value, unit }: { label: string; value: string; unit?: string }) {
   return (
-    <div className="flex items-center justify-between gap-2 overflow-hidden border-b border-border/50 py-2 last:border-0">
-      <span className="block shrink-0 text-sm text-muted-foreground">{label}</span>
-      <span className="flex min-w-0 items-baseline justify-end gap-1">
-        <span className="block truncate text-right font-mono text-sm font-medium tabular-nums text-foreground">
-          {value}
-        </span>
+    <div className="flex items-center justify-between gap-2 border-b border-border/50 py-2 last:border-0">
+      <span className="min-w-0 truncate text-sm text-muted-foreground">{label}</span>
+      <span className="flex min-w-0 shrink-0 items-baseline gap-1 font-mono text-sm font-medium tabular-nums text-foreground">
+        <span className="truncate">{value}</span>
         {unit && <span className="shrink-0 whitespace-nowrap text-xs text-muted-foreground">{unit}</span>}
       </span>
     </div>
@@ -248,7 +246,7 @@ export function NumberWithUnit({
   ariaLabel?: string;
 }) {
   return (
-    <div className="flex min-w-0 gap-2 overflow-hidden @container">
+    <div className="flex min-w-0 gap-2">
       <input
         type="number"
         inputMode="decimal"
@@ -256,13 +254,13 @@ export function NumberWithUnit({
         value={value}
         onChange={(e) => onValueChange(e.target.value)}
         placeholder={placeholder}
-        className="h-11 min-w-0 flex-1 rounded-md border border-input bg-transparent px-2 py-1 text-sm shadow-sm transition-colors placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring @[120px]:px-3 @[120px]:text-base"
+        className="h-11 min-w-0 flex-1 rounded-md border border-input bg-transparent px-3 py-1 text-base shadow-sm transition-colors placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"
       />
       <select
         aria-label={`${ariaLabel ?? "value"} unit`}
         value={unit}
         onChange={(e) => onUnitChange(e.target.value)}
-        className="h-11 w-16 shrink-0 rounded-md border border-input bg-transparent px-1 py-1 text-xs shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring @[120px]:w-20 @[120px]:px-2 @[120px]:text-sm"
+        className="h-11 w-20 shrink-0 rounded-md border border-input bg-transparent px-2 py-1 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         {units.map((u) => (
           <option key={u.value} value={u.value}>
@@ -289,7 +287,7 @@ export function NumberWithSuffix({
   ariaLabel?: string;
 }) {
   return (
-    <div className="flex min-w-0 gap-2 overflow-hidden @container">
+    <div className="flex min-w-0 gap-2">
       <input
         type="number"
         inputMode="decimal"
@@ -297,9 +295,9 @@ export function NumberWithSuffix({
         value={value}
         onChange={(e) => onValueChange(e.target.value)}
         placeholder={placeholder}
-        className="h-11 min-w-0 flex-1 rounded-md border border-input bg-transparent px-2 py-1 text-sm shadow-sm transition-colors placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring @[120px]:px-3 @[120px]:text-base"
+        className="h-11 min-w-0 flex-1 rounded-md border border-input bg-transparent px-3 py-1 text-base shadow-sm transition-colors placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"
       />
-      <span className="flex h-11 w-auto min-w-[2.25rem] shrink-0 items-center justify-center rounded-md border border-input bg-muted px-1 text-center text-xs font-medium text-muted-foreground @[120px]:min-w-[3rem] @[120px]:px-2 @[120px]:text-sm">
+      <span className="flex h-11 w-auto min-w-[3rem] shrink-0 items-center justify-center rounded-md border border-input bg-muted px-2 text-center text-xs font-medium text-muted-foreground sm:text-sm">
         {suffix}
       </span>
     </div>

@@ -142,14 +142,14 @@ export function OptimizationView({ t }: Props) {
         </div>
       </div>
 
-      <div className="grid min-w-0 gap-6 @[750px]:grid-cols-5">
+      <div className="grid min-w-0 gap-6 lg:grid-cols-5">
         {/* LEFT: baseline setup (2/5) */}
-        <GlassCard className="min-w-0 p-6 @[750px]:col-span-2">
+        <GlassCard className="min-w-0 p-6 lg:col-span-2">
           <h3 className="text-lg font-semibold">{o.baseSetup}</h3>
           <div className="mt-4 space-y-4">
             {/* Garment type — 5 buttons */}
             <Field label={o.garmentType}>
-              <div className="grid grid-cols-2 gap-2 @[400px]:grid-cols-5">
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
                 {GARMENT_TYPES.map((gt) => (
                   <button
                     key={gt}
@@ -170,7 +170,7 @@ export function OptimizationView({ t }: Props) {
             </Field>
 
             {/* Numeric inputs */}
-            <div className="grid gap-4 grid-cols-1 @[450px]:grid-cols-2">
+            <div className="grid gap-4 sm:grid-cols-2">
               <Field label={o.quantity}>
                 <NumberWithSuffix
                   value={quantity}
@@ -271,9 +271,9 @@ export function OptimizationView({ t }: Props) {
         </GlassCard>
 
         {/* RIGHT: scenarios (3/5) */}
-        <div id="opt-scenarios" className="min-w-0 space-y-4 @[750px]:col-span-3">
+        <div id="opt-scenarios" className="min-w-0 space-y-4 lg:col-span-3">
           <h3 className="text-lg font-semibold">{o.scenarios}</h3>
-          <div className="grid min-w-0 gap-4 grid-cols-1 @[450px]:grid-cols-2 @[800px]:grid-cols-3">
+          <div className="grid min-w-0 gap-4 grid-cols-1 sm:grid-cols-3">
             {result.scenarios.map((scn, idx) => (
               <ScenarioCard
                 key={`${scn.id}-${highlightKey}`}
@@ -296,7 +296,7 @@ export function OptimizationView({ t }: Props) {
                 <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
                   {result.recommendation}
                 </p>
-                <div className="mt-3 grid gap-x-6 gap-y-1 @[450px]:grid-cols-2">
+                <div className="mt-3 grid gap-x-6 gap-y-1 sm:grid-cols-2">
                   <StatRow
                     label="Base cost / piece"
                     value={`$${formatNumber(result.baseCostPerPiece)}`}
@@ -364,15 +364,15 @@ function ScenarioCard({
       >
         {/* Header */}
         <div className="mb-3 flex items-start justify-between gap-2">
-          <div className="min-w-0 flex-1">
-            <p className="break-words text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+          <div className="min-w-0">
+            <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
               {scenario.id === "A"
                 ? o.scenarioA
                 : scenario.id === "B"
                 ? o.scenarioB
                 : o.scenarioC}
             </p>
-            <h4 className="break-words text-sm font-bold leading-tight">{scenario.label}</h4>
+            <h4 className="text-sm font-bold leading-tight">{scenario.label}</h4>
           </div>
           <div className="flex flex-col items-end gap-1">
             {isBest && (
@@ -424,38 +424,26 @@ function ScenarioCard({
         </div>
 
         {/* Stat rows */}
-        <div className="mb-3 space-y-2">
-          <div className="flex items-center justify-between gap-2 border-b border-border/50 pb-2">
-            <span className="shrink-0 text-sm text-muted-foreground">Total</span>
-            <span className="shrink-0 font-mono text-sm font-medium tabular-nums text-foreground">
-              ${formatNumber(scenario.totalCost)}
-            </span>
-          </div>
-          {/* Fabric — stacked so full name wraps without truncation */}
-          <div className="border-b border-border/50 pb-2">
-            <span className="block text-sm text-muted-foreground">Fabric</span>
-            <span className="mt-0.5 block break-words text-sm font-medium text-foreground">
-              {scenario.fabric.name}
-            </span>
-          </div>
-          <div className="flex items-center justify-between gap-2 border-b border-border/50 pb-2">
-            <span className="shrink-0 text-sm text-muted-foreground">GSM</span>
-            <span className="shrink-0 font-mono text-sm font-medium tabular-nums text-foreground">
-              {formatNumber(scenario.gsm)} <span className="text-xs text-muted-foreground">g/m²</span>
-            </span>
-          </div>
-          <div className="flex items-center justify-between gap-2 border-b border-border/50 pb-2">
-            <span className="shrink-0 text-sm text-muted-foreground">Cost / kg</span>
-            <span className="shrink-0 font-mono text-sm font-medium tabular-nums text-foreground">
-              ${formatNumber(scenario.fabricCostPerKg)}
-            </span>
-          </div>
-          <div className="flex items-center justify-between gap-2 pb-1">
-            <span className="shrink-0 text-sm text-muted-foreground">Consumption</span>
-            <span className="shrink-0 font-mono text-sm font-medium tabular-nums text-foreground">
-              {formatNumber(scenario.consumptionKg)} <span className="text-xs text-muted-foreground">kg</span>
-            </span>
-          </div>
+        <div className="mb-3">
+          <StatRow
+            label="Total"
+            value={`$${formatNumber(scenario.totalCost)}`}
+          />
+          <StatRow label="Fabric" value={scenario.fabric.name} />
+          <StatRow
+            label="GSM"
+            value={formatNumber(scenario.gsm)}
+            unit="g/m²"
+          />
+          <StatRow
+            label="Cost / kg"
+            value={`$${formatNumber(scenario.fabricCostPerKg)}`}
+          />
+          <StatRow
+            label="Consumption"
+            value={formatNumber(scenario.consumptionKg)}
+            unit="kg"
+          />
         </div>
 
         {/* Quality */}

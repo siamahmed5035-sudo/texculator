@@ -398,7 +398,7 @@ export default function Home() {
           id="main-scroll"
           className="min-h-0 min-w-0 flex-1 overflow-y-auto scroll-engineering pb-24 md:pb-0 transition-[margin] duration-200"
         >
-          <div className="@container mx-auto w-full max-w-6xl p-4 sm:p-6 lg:p-8">
+          <div className="mx-auto w-full max-w-6xl p-4 sm:p-6 lg:p-8">
             <AnimatePresence mode="wait">
               <motion.div
                 key={view}
