@@ -407,45 +407,45 @@ export function AnalyticsDashboard({ t, onNavigate }: Props) {
       <div className="space-y-3">
         <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">{t.analytics.quickActions}</h2>
         <div className="grid min-w-0 gap-3 sm:grid-cols-2 lg:grid-cols-5">
-          <Button variant="outline" className="h-auto w-full justify-start gap-3 py-4" onClick={() => onNavigate("gsm")}>
+          <Button variant="outline" className="h-auto w-full min-w-0 justify-start gap-3 whitespace-normal py-4" onClick={() => onNavigate("gsm")}>
             <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-amber-500/10 text-amber-500"><Scale className="size-4" /></span>
-            <span className="flex min-w-0 flex-col items-start">
-              <span className="text-sm font-medium">{t.analytics.newGsm}</span>
-              <span className="truncate text-xs text-muted-foreground">ISO 3801 · g/m²</span>
+            <span className="flex min-w-0 flex-1 flex-col items-start overflow-hidden">
+              <span className="block w-full truncate text-left text-sm font-medium">{t.analytics.newGsm}</span>
+              <span className="block w-full truncate text-left text-xs text-muted-foreground">ISO 3801 · g/m²</span>
             </span>
-            <ArrowRight className="ml-auto size-4 shrink-0 text-muted-foreground" />
+            <ArrowRight className="size-4 shrink-0 text-muted-foreground" />
           </Button>
-          <Button variant="outline" className="h-auto w-full justify-start gap-3 py-4" onClick={() => onNavigate("cost")}>
+          <Button variant="outline" className="h-auto w-full min-w-0 justify-start gap-3 whitespace-normal py-4" onClick={() => onNavigate("cost")}>
             <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-sky-500/10 text-sky-500"><Coins className="size-4" /></span>
-            <span className="flex min-w-0 flex-col items-start">
-              <span className="text-sm font-medium">{t.analytics.newCost}</span>
-              <span className="truncate text-xs text-muted-foreground">FOB costing</span>
+            <span className="flex min-w-0 flex-1 flex-col items-start overflow-hidden">
+              <span className="block w-full truncate text-left text-sm font-medium">{t.analytics.newCost}</span>
+              <span className="block w-full truncate text-left text-xs text-muted-foreground">FOB costing</span>
             </span>
-            <ArrowRight className="ml-auto size-4 shrink-0 text-muted-foreground" />
+            <ArrowRight className="size-4 shrink-0 text-muted-foreground" />
           </Button>
-          <Button variant="outline" className="h-auto w-full justify-start gap-3 py-4" onClick={() => onNavigate("consumption")}>
+          <Button variant="outline" className="h-auto w-full min-w-0 justify-start gap-3 whitespace-normal py-4" onClick={() => onNavigate("consumption")}>
             <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-emerald-500/10 text-emerald-500"><Scissors className="size-4" /></span>
-            <span className="flex min-w-0 flex-col items-start">
-              <span className="text-sm font-medium">{t.analytics.newConsumption}</span>
-              <span className="truncate text-xs text-muted-foreground">Per-garment fabric</span>
+            <span className="flex min-w-0 flex-1 flex-col items-start overflow-hidden">
+              <span className="block w-full truncate text-left text-sm font-medium">{t.analytics.newConsumption}</span>
+              <span className="block w-full truncate text-left text-xs text-muted-foreground">Per-garment fabric</span>
             </span>
-            <ArrowRight className="ml-auto size-4 shrink-0 text-muted-foreground" />
+            <ArrowRight className="size-4 shrink-0 text-muted-foreground" />
           </Button>
-          <Button variant="outline" className="h-auto w-full justify-start gap-3 py-4" onClick={() => onNavigate("optimization")}>
+          <Button variant="outline" className="h-auto w-full min-w-0 justify-start gap-3 whitespace-normal py-4" onClick={() => onNavigate("optimization")}>
             <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary"><Sparkles className="size-4" /></span>
-            <span className="flex min-w-0 flex-col items-start">
-              <span className="text-sm font-medium">Run Optimization</span>
-              <span className="truncate text-xs text-muted-foreground">A / B / C scenarios</span>
+            <span className="flex min-w-0 flex-1 flex-col items-start overflow-hidden">
+              <span className="block w-full truncate text-left text-sm font-medium">Run Optimization</span>
+              <span className="block w-full truncate text-left text-xs text-muted-foreground">A / B / C scenarios</span>
             </span>
-            <ArrowRight className="ml-auto size-4 shrink-0 text-muted-foreground" />
+            <ArrowRight className="size-4 shrink-0 text-muted-foreground" />
           </Button>
-          <Button variant="outline" className="h-auto w-full justify-start gap-3 py-4" onClick={() => onNavigate("production")}>
+          <Button variant="outline" className="h-auto w-full min-w-0 justify-start gap-3 whitespace-normal py-4" onClick={() => onNavigate("production")}>
             <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-violet-500/10 text-violet-500"><Factory className="size-4" /></span>
-            <span className="flex min-w-0 flex-col items-start">
-              <span className="text-sm font-medium">Production Planner</span>
-              <span className="truncate text-xs text-muted-foreground">Size ratio · timeline</span>
+            <span className="flex min-w-0 flex-1 flex-col items-start overflow-hidden">
+              <span className="block w-full truncate text-left text-sm font-medium">Production Planner</span>
+              <span className="block w-full truncate text-left text-xs text-muted-foreground">Size ratio · timeline</span>
             </span>
-            <ArrowRight className="ml-auto size-4 shrink-0 text-muted-foreground" />
+            <ArrowRight className="size-4 shrink-0 text-muted-foreground" />
           </Button>
         </div>
       </div>

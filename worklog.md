@@ -424,3 +424,30 @@ Verification (Agent Browser + curl + VLM):
 
 Stage Summary:
 - 7 bugs fixed across 6 files. All crash-class TypeScript errors resolved (Record<CalculatorId, X> maps now include production). AI assistant system prompt role corrected. Bengali i18n complete for all V3 nav + common keys. App is now production-stable: 0 TypeScript errors, 0 lint errors, 0 runtime errors across all 13 views + AI assistant + i18n + theme.
+
+---
+Task ID: layout-fix-every-box
+Agent: main
+Task: Find and fix ALL remaining layout problems in every box and every part
+
+Work Log:
+- Systematically screenshotted all 13 views (desktop 1440px + mobile 390px) = 21 screenshots
+- Ran programmatic overflow detection (scrollWidth > clientWidth) on every view to find REAL issues
+- Found and fixed 3 root-cause layout bugs in shared primitives:
+
+1. StatRow (primitives.tsx) — label/value spans were inline <span> elements; `truncate` (which needs overflow:hidden) doesn't work on inline elements. Fixed: changed to `block` display, label gets `shrink-0`, value gets `min-w-0 truncate text-right`, container gets `overflow-hidden`. This fixed overflow in optimization scenario cards (fabric names like "TC Blend Jersey (65/35)" were overflowing 162px cards).
+
+2. PrimaryResult (primitives.tsx) — value had `whitespace-nowrap` preventing shrink; text-3xl at 120px card width caused "3,088.2" to overflow. Fixed: removed `whitespace-nowrap`, added `block min-w-0 truncate`, made text size fully responsive via container queries (`text-base @[140px]:text-lg @[180px]:text-xl @[220px]:text-2xl @[280px]:text-3xl`), padding responsive (`p-3 @[140px]:p-4`), gap responsive (`gap-1 @[140px]:gap-1.5`), copy icon hidden below 180px. Now "3,088.2 kg" fits in 112px card width.
+
+3. Quick action buttons (analytics-dashboard.tsx) — Button base class has `whitespace-nowrap` preventing text wrap; title/subtitle spans were inline without `block truncate`. Fixed: added `whitespace-normal min-w-0` to Button, made title/subtitle spans `block w-full truncate text-left`, inner container `flex-1 overflow-hidden`. All 5 buttons now truncate cleanly in 5-column grid.
+
+Verification (programmatic + VLM):
+- Desktop (1440px): all 13 views CLEAN (0 real overflow elements)
+- Mobile (390px): all 8 tested views CLEAN (0 elements beyond viewport)
+- Production Planner + AI panel open (112px cards): all 3 PrimaryResult cards fit perfectly (valSW === valCW for all)
+- VLM visual audit: dashboard, production, production+AI, optimization, cost — all CLEAN
+- npx tsc --noEmit: 0 errors in src/
+- bun run lint: 0 errors
+
+Stage Summary:
+- 3 root-cause fixes in shared primitives (StatRow, PrimaryResult, quick action buttons) resolved overflow across ALL views. The key insight: `truncate` class requires `display: block` (not inline span) for overflow:hidden to work. All 13 views + mobile now pass programmatic overflow check AND VLM visual audit.
