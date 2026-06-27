@@ -160,7 +160,7 @@ export function ProductionPlanner({ t }: Props) {
         </Button>
       </div>
 
-      <div className="grid min-w-0 gap-4 lg:grid-cols-2">
+      <div className="grid min-w-0 gap-4 grid-cols-1 @[750px]:grid-cols-2">
         {/* LEFT: Inputs */}
         <GlassCard className="min-w-0 p-5">
           <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-muted-foreground">
@@ -231,7 +231,7 @@ export function ProductionPlanner({ t }: Props) {
           </div>
 
           {/* Numeric inputs */}
-          <div className="mt-5 grid gap-4 sm:grid-cols-2">
+          <div className="mt-5 grid gap-4 grid-cols-1 @[450px]:grid-cols-2">
             <Field label={p.orderQuantity}>
               <NumberWithSuffix
                 value={orderQuantity}
@@ -318,7 +318,7 @@ export function ProductionPlanner({ t }: Props) {
         {/* RIGHT: Result */}
         <div className="min-w-0 space-y-4">
           <SafeResultDisplay isValid={calcValid}>
-          <div className="grid min-w-0 gap-3 grid-cols-1 sm:grid-cols-3">
+          <div className="grid min-w-0 gap-3 grid-cols-1 @[500px]:grid-cols-3">
             <PrimaryResult
               label={p.totalFabricWastage}
               value={formatNumber(result.totalFabricWithWastageKg, 1)}

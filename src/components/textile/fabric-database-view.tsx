@@ -182,9 +182,9 @@ export function FabricDatabaseView({ t }: Props) {
       </GlassCard>
 
       {/* Main grid: list + detail */}
-      <div className="grid min-w-0 gap-4 lg:grid-cols-3">
+      <div className="grid min-w-0 gap-4 grid-cols-1 @[750px]:grid-cols-3">
         {/* LEFT: list */}
-        <div className="min-w-0 lg:col-span-2">
+        <div className="min-w-0 @[750px]:col-span-2">
           <div className="max-h-[calc(100vh-300px)] min-w-0 space-y-2 overflow-y-auto scroll-engineering pr-1">
             {filtered.length === 0 ? (
               <GlassCard className="p-8 text-center text-sm text-muted-foreground">
@@ -260,7 +260,7 @@ export function FabricDatabaseView({ t }: Props) {
         </div>
 
         {/* RIGHT: detail panel */}
-        <div className="min-w-0 lg:col-span-1">
+        <div className="min-w-0 @[750px]:col-span-1">
           {selected ? (
             <GlassCard className="sticky top-4 min-w-0 p-5" key={selected.id}>
               <div className="flex flex-wrap items-center gap-2">

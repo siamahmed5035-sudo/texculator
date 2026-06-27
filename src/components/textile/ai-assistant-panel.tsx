@@ -203,10 +203,10 @@ export function AiAssistantPanel({
             <Bot className="size-4" />
           </span>
           <div className="min-w-0">
-            <p className="truncate text-sm font-semibold leading-tight">
+            <p className="break-words text-sm font-semibold leading-tight">
               {t.assistant.title}
             </p>
-            <p className="hidden truncate text-[11px] text-muted-foreground sm:block">
+            <p className="break-words text-[11px] leading-tight text-muted-foreground">
               {t.assistant.subtitle}
             </p>
           </div>

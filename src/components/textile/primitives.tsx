@@ -141,11 +141,11 @@ export function PrimaryResult({
 
 export function StatRow({ label, value, unit }: { label: string; value: string; unit?: string }) {
   return (
-    <div className="flex items-center justify-between gap-2 border-b border-border/50 py-2 last:border-0">
-      <span className="min-w-0 truncate text-sm text-muted-foreground">{label}</span>
-      <span className="flex min-w-0 shrink-0 items-baseline gap-1 font-mono text-sm font-medium tabular-nums text-foreground">
-        <span className="truncate">{value}</span>
-        {unit && <span className="shrink-0 whitespace-nowrap text-xs text-muted-foreground">{unit}</span>}
+    <div className="flex items-baseline justify-between gap-2 overflow-hidden border-b border-border/50 py-2 last:border-0">
+      <span className="min-w-0 shrink text-sm leading-tight text-muted-foreground">{label}</span>
+      <span className="flex shrink-0 items-baseline gap-1 font-mono text-sm font-medium tabular-nums text-foreground">
+        <span>{value}</span>
+        {unit && <span className="whitespace-nowrap text-xs text-muted-foreground">{unit}</span>}
       </span>
     </div>
   );

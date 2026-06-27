@@ -214,7 +214,7 @@ export function AnalyticsDashboard({ t, onNavigate }: Props) {
       </GlassCard>
 
       {/* KPI row */}
-      <div className="grid min-w-0 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid min-w-0 gap-4 grid-cols-1 @[400px]:grid-cols-2 @[700px]:grid-cols-4">
         <StatCard label={t.analytics.totalToday} value={String(a.totalToday)} icon={<CalendarDays className="size-4" />} accent="amber" delay={0} />
         <StatCard label={t.analytics.totalAllTime} value={String(a.totalAllTime)} icon={<HistoryIcon className="size-4" />} accent="primary" delay={0.05} />
         <StatCard label={t.analytics.mostUsed} value={a.mostUsed?.label ?? "—"} icon={<Trophy className="size-4" />} accent="emerald" delay={0.1} />
@@ -222,7 +222,7 @@ export function AnalyticsDashboard({ t, onNavigate }: Props) {
       </div>
 
       {/* V3 Efficiency & Profitability row */}
-      <div className="grid min-w-0 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid min-w-0 gap-4 grid-cols-1 @[400px]:grid-cols-2 @[700px]:grid-cols-3">
         {/* Cost Efficiency Score — SVG ring */}
         <GlassCard className="p-5">
           <div className="mb-3 flex items-center gap-2">
@@ -332,8 +332,8 @@ export function AnalyticsDashboard({ t, onNavigate }: Props) {
       </GlassCard>
 
       {/* Cost insights + usage chart */}
-      <div className="grid min-w-0 gap-4 lg:grid-cols-3">
-        <GlassCard className="p-5 lg:col-span-1">
+      <div className="grid min-w-0 gap-4 grid-cols-1 @[700px]:grid-cols-3">
+        <GlassCard className="p-5 @[700px]:col-span-1">
           <div className="mb-3 flex items-center gap-2">
             <span className="flex size-7 items-center justify-center rounded-md bg-amber-500/10 text-amber-500"><Coins className="size-4" /></span>
             <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">{t.analytics.totalOrderCost}</h2>
@@ -349,7 +349,7 @@ export function AnalyticsDashboard({ t, onNavigate }: Props) {
           )}
         </GlassCard>
 
-        <GlassCard className="p-5 lg:col-span-2">
+        <GlassCard className="p-5 @[700px]:col-span-2">
           <div className="mb-3 flex items-center gap-2">
             <span className="flex size-7 items-center justify-center rounded-md bg-primary/10 text-primary"><Activity className="size-4" /></span>
             <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">{t.analytics.usageChart}</h2>
@@ -406,7 +406,7 @@ export function AnalyticsDashboard({ t, onNavigate }: Props) {
       {/* Quick actions — 5 buttons */}
       <div className="space-y-3">
         <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">{t.analytics.quickActions}</h2>
-        <div className="grid min-w-0 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+        <div className="grid min-w-0 gap-3 grid-cols-1 @[400px]:grid-cols-2 @[700px]:grid-cols-5">
           <Button variant="outline" className="h-auto w-full justify-start gap-3 py-4" onClick={() => onNavigate("gsm")}>
             <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-amber-500/10 text-amber-500"><Scale className="size-4" /></span>
             <span className="flex min-w-0 flex-col items-start">

@@ -189,7 +189,7 @@ export function ComparisonView({ t }: Props) {
       </div>
 
       {/* Two slots side-by-side */}
-      <div className="grid min-w-0 gap-4 grid-cols-1 sm:grid-cols-2">
+      <div className="grid min-w-0 gap-4 grid-cols-1 @[450px]:grid-cols-2">
         {comparisonA ? (
           <EntryCard
             entry={comparisonA}
