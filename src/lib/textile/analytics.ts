@@ -34,6 +34,7 @@ const CALC_LABELS: Record<CalculatorId, string> = {
   yarn: "Yarn Count",
   "fabric-weight": "Fabric Weight",
   cost: "Cost",
+  production: "Production",
 };
 
 function isToday(ts: number): boolean {

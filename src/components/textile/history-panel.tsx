@@ -29,6 +29,7 @@ import {
   GitCompareArrows,
   Weight,
   Coins,
+  Factory,
   Inbox,
   Search,
   X,
@@ -65,6 +66,7 @@ const CALC_ICON: Record<CalculatorId, React.ReactNode> = {
   yarn: <GitCompareArrows className="size-3.5" />,
   "fabric-weight": <Weight className="size-3.5" />,
   cost: <Coins className="size-3.5" />,
+  production: <Factory className="size-3.5" />,
 };
 
 const CALC_LABEL_KEY: Record<CalculatorId, keyof Translation["nav"]> = {
@@ -73,6 +75,7 @@ const CALC_LABEL_KEY: Record<CalculatorId, keyof Translation["nav"]> = {
   yarn: "yarn",
   "fabric-weight": "fabricWeight",
   cost: "cost",
+  production: "production",
 };
 
 const CALC_ACCENT: Record<CalculatorId, string> = {
@@ -83,6 +86,7 @@ const CALC_ACCENT: Record<CalculatorId, string> = {
   "fabric-weight":
     "border-violet-500/30 bg-violet-500/10 text-violet-600 dark:text-violet-400",
   cost: "border-sky-500/30 bg-sky-500/10 text-sky-600 dark:text-sky-400",
+  production: "border-primary/30 bg-primary/10 text-primary",
 };
 
 const FILTER_OPTIONS: { id: CalculatorId; label: keyof Translation["nav"] }[] = [
@@ -91,6 +95,7 @@ const FILTER_OPTIONS: { id: CalculatorId; label: keyof Translation["nav"] }[] = 
   { id: "yarn", label: "yarn" },
   { id: "fabric-weight", label: "fabricWeight" },
   { id: "cost", label: "cost" },
+  { id: "production", label: "production" },
 ];
 
 export function HistoryPanel({ t }: Props) {

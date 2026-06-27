@@ -33,6 +33,7 @@ const CALCULATOR_BADGE_LABEL: Record<CalculatorId, string> = {
   yarn: "YARN",
   "fabric-weight": "FAB",
   cost: "COST",
+  production: "PROD",
 };
 
 /**

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import ZAI from "z-ai-web-dev-sdk";
+import ZAI, { type ChatMessage } from "z-ai-web-dev-sdk";
 import {
   parseNaturalLanguage,
   searchFabrics,
@@ -92,14 +92,14 @@ export async function POST(req: Request) {
 
     try {
       const zai = await ZAI.create();
-      const messages = [
-        { role: "assistant" as const, content: SYSTEM_PROMPT },
-        ...history.slice(-6).map((m) => ({
-          role: m.role === "assistant" ? "assistant" : "user" as const,
+      const messages: ChatMessage[] = [
+        { role: "system", content: SYSTEM_PROMPT },
+        ...history.slice(-6).map<ChatMessage>((m) => ({
+          role: m.role === "assistant" ? "assistant" : "user",
           content: m.content,
         })),
         {
-          role: "user" as const,
+          role: "user",
           content: contextPrompt + "\n\nAnswer the user's query concisely as a textile engineering expert. If a calculator action is suggested, mention it.",
         },
       ];
