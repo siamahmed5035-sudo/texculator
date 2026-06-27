@@ -44,40 +44,23 @@ import { LANGUAGES, type Language } from "@/lib/i18n/translations";
 import type { HistoryEntry } from "@/lib/textile/formulas";
 import type { AssistantAction } from "@/components/textile/ai-assistant-panel";
 
-// Lazy-load calculators & views for faster initial paint
+// Direct imports for lightweight views (instant navigation, no skeleton flash)
+import { GsmCalculator } from "@/components/textile/calculators/gsm-calculator";
+import { ConsumptionCalculator } from "@/components/textile/calculators/consumption-calculator";
+import { YarnCountConverter } from "@/components/textile/calculators/yarn-count-converter";
+import { FabricWeightCalculator } from "@/components/textile/calculators/fabric-weight-calculator";
+import { CostCalculator } from "@/components/textile/calculators/cost-calculator";
+import { ComparisonView } from "@/components/textile/comparison-view";
+import { HistoryPanel } from "@/components/textile/history-panel";
+import { ProductionPlanner } from "@/components/textile/production-planner";
+import { FabricDatabaseView } from "@/components/textile/fabric-database-view";
+import { ErpExportView } from "@/components/textile/erp-export-view";
+
+// Lazy-load only the 3 heavy views (recharts + framer-motion)
 const AnalyticsDashboard = dynamic(
   () => import("@/components/textile/analytics-dashboard").then((m) => m.AnalyticsDashboard),
   { loading: () => <ViewSkeleton /> }
 );
-const GsmCalculator = dynamic(
-  () => import("@/components/textile/calculators/gsm-calculator").then((m) => m.GsmCalculator),
-  { loading: () => <ViewSkeleton /> }
-);
-const ConsumptionCalculator = dynamic(
-  () => import("@/components/textile/calculators/consumption-calculator").then((m) => m.ConsumptionCalculator),
-  { loading: () => <ViewSkeleton /> }
-);
-const YarnCountConverter = dynamic(
-  () => import("@/components/textile/calculators/yarn-count-converter").then((m) => m.YarnCountConverter),
-  { loading: () => <ViewSkeleton /> }
-);
-const FabricWeightCalculator = dynamic(
-  () => import("@/components/textile/calculators/fabric-weight-calculator").then((m) => m.FabricWeightCalculator),
-  { loading: () => <ViewSkeleton /> }
-);
-const CostCalculator = dynamic(
-  () => import("@/components/textile/calculators/cost-calculator").then((m) => m.CostCalculator),
-  { loading: () => <ViewSkeleton /> }
-);
-const ComparisonView = dynamic(
-  () => import("@/components/textile/comparison-view").then((m) => m.ComparisonView),
-  { loading: () => <ViewSkeleton /> }
-);
-const HistoryPanel = dynamic(
-  () => import("@/components/textile/history-panel").then((m) => m.HistoryPanel),
-  { loading: () => <ViewSkeleton /> }
-);
-// V3 views
 const OptimizationView = dynamic(
   () => import("@/components/textile/optimization-view").then((m) => m.OptimizationView),
   { loading: () => <ViewSkeleton /> }
@@ -86,19 +69,8 @@ const SimulationView = dynamic(
   () => import("@/components/textile/simulation-view").then((m) => m.SimulationView),
   { loading: () => <ViewSkeleton /> }
 );
-const ProductionPlanner = dynamic(
-  () => import("@/components/textile/production-planner").then((m) => m.ProductionPlanner),
-  { loading: () => <ViewSkeleton /> }
-);
-const FabricDatabaseView = dynamic(
-  () => import("@/components/textile/fabric-database-view").then((m) => m.FabricDatabaseView),
-  { loading: () => <ViewSkeleton /> }
-);
-const ErpExportView = dynamic(
-  () => import("@/components/textile/erp-export-view").then((m) => m.ErpExportView),
-  { loading: () => <ViewSkeleton /> }
-);
-// AI assistant + command palette (NOT lazy — small, always-available)
+
+// AI assistant + command palette (always-available)
 import { AiAssistantPanel } from "@/components/textile/ai-assistant-panel";
 import { CommandPalette } from "@/components/textile/command-palette";
 
@@ -171,6 +143,17 @@ export default function Home() {
     };
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
+  }, []);
+
+  // Prefetch heavy views (analytics, optimization, simulation) in background
+  // after initial mount so navigation is instant
+  React.useEffect(() => {
+    const timer = setTimeout(() => {
+      import("@/components/textile/analytics-dashboard");
+      import("@/components/textile/optimization-view");
+      import("@/components/textile/simulation-view");
+    }, 1500);
+    return () => clearTimeout(timer);
   }, []);
 
   const handleSave = (entry: Omit<HistoryEntry, "id" | "createdAt">) => {
