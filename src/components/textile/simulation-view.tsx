@@ -86,6 +86,7 @@ const DEFAULT_BASELINE = {
 
 export function SimulationView({ t }: Props) {
   const s = t.simulation;
+  const currency = "৳";
 
   // Load baseline from history (most recent cost calc) or defaults
   const history = useAppStore((st) => st.history);
@@ -192,15 +193,15 @@ export function SimulationView({ t }: Props) {
             <div className="mt-3">
               <StatRow
                 label="Cost / piece"
-                value={`$${formatNumber(baseline.costPerPiece)}`}
+                value={`${currency}${formatNumber(baseline.costPerPiece)}`}
               />
               <StatRow
                 label="Total cost"
-                value={`$${formatNumber(baseline.totalCost)}`}
+                value={`${currency}${formatNumber(baseline.totalCost)}`}
               />
               <StatRow
                 label="Total profit"
-                value={`$${formatNumber(baseline.totalProfit)}`}
+                value={`${currency}${formatNumber(baseline.totalProfit)}`}
               />
               <StatRow
                 label="Total fabric"
@@ -294,8 +295,8 @@ export function SimulationView({ t }: Props) {
           <div className="grid min-w-0 gap-4 grid-cols-1 @[500px]:grid-cols-3">
             <ImpactCard
               label={s.costImpact}
-              baseValue={`$${formatNumber(baseline.totalCost)}`}
-              newValue={`$${formatNumber(impact.newCost)}`}
+              baseValue={`${currency}${formatNumber(baseline.totalCost)}`}
+              newValue={`${currency}${formatNumber(impact.newCost)}`}
               delta={impact.costDelta}
               deltaPercent={impact.costDeltaPercent}
               baseLabel={s.baseValue}
@@ -315,8 +316,8 @@ export function SimulationView({ t }: Props) {
             />
             <ImpactCard
               label={s.profitImpact}
-              baseValue={`$${formatNumber(baseline.totalProfit)}`}
-              newValue={`$${formatNumber(impact.newProfit)}`}
+              baseValue={`${currency}${formatNumber(baseline.totalProfit)}`}
+              newValue={`${currency}${formatNumber(impact.newProfit)}`}
               delta={impact.profitDelta}
               deltaPercent={impact.profitDeltaPercent}
               baseLabel={s.baseValue}

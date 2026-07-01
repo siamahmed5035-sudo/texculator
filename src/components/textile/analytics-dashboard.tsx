@@ -110,6 +110,7 @@ const RING_C = 2 * Math.PI * 52;
 export function AnalyticsDashboard({ t, onNavigate }: Props) {
   const history = useAppStore((s) => s.history);
   const a = useMemo(() => computeAnalytics(history), [history]);
+  const currency = "৳";
 
   /* Derive V3 context metrics from history (for AI engine + score cards) */
   const derived = useMemo(() => {
@@ -263,8 +264,8 @@ export function AnalyticsDashboard({ t, onNavigate }: Props) {
           ) : (
             <div>
               <StatRow label={t.analytics.profitMargin} value={formatNumber(derived.avgMarginPct, 1)} unit="%" />
-              <StatRow label={t.analytics.totalOrderCost} value={`$${formatNumber(derived.totalRevenue, 2)}`} />
-              <StatRow label={t.analytics.avgFob} value={`$${formatNumber(derived.totalProfit, 2)}`} />
+              <StatRow label={t.analytics.totalOrderCost} value={`${currency}${formatNumber(derived.totalRevenue, 2)}`} />
+              <StatRow label={t.analytics.avgFob} value={`${currency}${formatNumber(derived.totalProfit, 2)}`} />
             </div>
           )}
         </GlassCard>
@@ -281,7 +282,7 @@ export function AnalyticsDashboard({ t, onNavigate }: Props) {
             <div>
               <StatRow label={t.analytics.wasteTracking} value={formatNumber(derived.avgWastagePct, 1)} unit="%" />
               <StatRow label={t.analytics.improvementTips} value={formatNumber(derived.totalWastedKg, 1)} unit="kg" />
-              <StatRow label={t.analytics.totalOrderCost} value={derived.wastageCost != null ? `$${formatNumber(derived.wastageCost, 2)}` : "—"} />
+              <StatRow label={t.analytics.totalOrderCost} value={derived.wastageCost != null ? `${currency}${formatNumber(derived.wastageCost, 2)}` : "—"} />
             </div>
           )}
         </GlassCard>
@@ -342,8 +343,8 @@ export function AnalyticsDashboard({ t, onNavigate }: Props) {
             <p className="py-6 text-center font-mono text-sm text-muted-foreground">—</p>
           ) : (
             <div>
-              <StatRow label={t.analytics.totalOrderCost} value={`$${formatNumber(a.totalOrderCost, 2)}`} />
-              <StatRow label={t.analytics.avgFob} value={`$${formatNumber(a.avgCostPerPiece, 2)}`} />
+              <StatRow label={t.analytics.totalOrderCost} value={`${currency}${formatNumber(a.totalOrderCost, 2)}`} />
+              <StatRow label={t.analytics.avgFob} value={`${currency}${formatNumber(a.avgCostPerPiece, 2)}`} />
               <StatRow label={t.analytics.costOrders} value={String(a.costEntries)} />
             </div>
           )}

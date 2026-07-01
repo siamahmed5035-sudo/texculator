@@ -76,8 +76,8 @@ function tableHeader(doc: jsPDF, cols: string[], y: number, widths: number[]) {
   return y + 9;
 }
 
-function cur(n: number) {
-  return `$${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+function cur(n: number, currency = "৳") {
+  return `${currency}${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
 function num(n: number, d = 2) {

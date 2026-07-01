@@ -69,6 +69,7 @@ const RISK_STYLES: Record<RiskLevel, string> = {
 
 export function OptimizationView({ t }: Props) {
   const o = t.optimization;
+  const currency = "৳";
 
   // ---- baseline inputs (string state for NumberWithSuffix) ----
   const [garmentType, setGarmentType] = React.useState<GarmentType>("tshirt");
@@ -213,7 +214,7 @@ export function OptimizationView({ t }: Props) {
                 <NumberWithSuffix
                   value={currentFabricCost}
                   onValueChange={setCurrentFabricCost}
-                  suffix="$/kg"
+                  suffix={`${currency}/kg`}
                   ariaLabel={o.currentFabricCost}
                 />
               </Field>
@@ -221,7 +222,7 @@ export function OptimizationView({ t }: Props) {
                 <NumberWithSuffix
                   value={labourCost}
                   onValueChange={setLabourCost}
-                  suffix="$/pc"
+                  suffix={`${currency}/pc`}
                   ariaLabel={o.labourCost}
                 />
               </Field>
@@ -229,7 +230,7 @@ export function OptimizationView({ t }: Props) {
                 <NumberWithSuffix
                   value={dyeingCost}
                   onValueChange={setDyeingCost}
-                  suffix="$/kg"
+                  suffix={`${currency}/kg`}
                   ariaLabel={o.dyeingCost}
                 />
               </Field>
@@ -237,7 +238,7 @@ export function OptimizationView({ t }: Props) {
                 <NumberWithSuffix
                   value={transportCost}
                   onValueChange={setTransportCost}
-                  suffix="$/pc"
+                  suffix={`${currency}/pc`}
                   ariaLabel={o.transportCost}
                 />
               </Field>
@@ -299,24 +300,24 @@ export function OptimizationView({ t }: Props) {
                 <div className="mt-3 grid gap-x-6 gap-y-1 grid-cols-1 @[450px]:grid-cols-2">
                   <StatRow
                     label="Base cost / piece"
-                    value={`$${formatNumber(result.baseCostPerPiece)}`}
+                    value={`${currency}${formatNumber(result.baseCostPerPiece)}`}
                   />
                   <StatRow
                     label="Best cost / piece"
-                    value={`$${formatNumber(bestScenario.costPerPiece)}`}
+                    value={`${currency}${formatNumber(bestScenario.costPerPiece)}`}
                   />
                   <StatRow
                     label="Base total"
-                    value={`$${formatNumber(result.baseTotalCost)}`}
+                    value={`${currency}${formatNumber(result.baseTotalCost)}`}
                   />
                   <StatRow
                     label="Best total"
-                    value={`$${formatNumber(bestScenario.totalCost)}`}
+                    value={`${currency}${formatNumber(bestScenario.totalCost)}`}
                   />
                   {bestScenario.savingsPercent > 0 && (
                     <StatRow
                       label={o.savings}
-                      value={`$${formatNumber(bestScenario.savingsAmount)} (${formatNumber(
+                      value={`${currency}${formatNumber(bestScenario.savingsAmount)} (${formatNumber(
                         bestScenario.savingsPercent
                       )}%)`}
                     />
@@ -346,6 +347,7 @@ function ScenarioCard({
   index: number;
 }) {
   const o = t.optimization;
+  const currency = "৳";
   const savingsPositive = scenario.savingsPercent > 0;
 
   return (
@@ -399,7 +401,7 @@ function ScenarioCard({
             Cost / piece
           </p>
           <p className="font-mono text-2xl font-bold tabular-nums text-foreground">
-            ${formatNumber(scenario.costPerPiece)}
+            {currency}{formatNumber(scenario.costPerPiece)}
           </p>
         </div>
 
@@ -412,12 +414,12 @@ function ScenarioCard({
           ) : savingsPositive ? (
             <span className="inline-flex items-center gap-1.5 rounded-md bg-emerald-500/10 px-2 py-1 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
               <ArrowDown className="size-3" />
-              {o.savings}: ${formatNumber(scenario.savingsAmount)} (
+              {o.savings}: {currency}{formatNumber(scenario.savingsAmount)} (
               {formatNumber(scenario.savingsPercent)}%)
             </span>
           ) : (
             <span className="inline-flex items-center gap-1.5 rounded-md bg-rose-500/10 px-2 py-1 text-xs font-semibold text-rose-700 dark:text-rose-300">
-              <ArrowUp className="size-3" />+${formatNumber(Math.abs(scenario.savingsAmount))} (
+              <ArrowUp className="size-3" />{currency}{formatNumber(Math.abs(scenario.savingsAmount))} (
               {formatNumber(Math.abs(scenario.savingsPercent))}%)
             </span>
           )}
@@ -428,7 +430,7 @@ function ScenarioCard({
           <div className="flex items-center justify-between gap-2 border-b border-border/50 pb-2">
             <span className="shrink-0 text-sm text-muted-foreground">Total</span>
             <span className="shrink-0 font-mono text-sm font-medium tabular-nums text-foreground">
-              ${formatNumber(scenario.totalCost)}
+              {currency}{formatNumber(scenario.totalCost)}
             </span>
           </div>
           <div className="border-b border-border/50 pb-2">
@@ -446,7 +448,7 @@ function ScenarioCard({
           <div className="flex items-center justify-between gap-2 border-b border-border/50 pb-2">
             <span className="shrink-0 text-sm text-muted-foreground">Cost / kg</span>
             <span className="shrink-0 font-mono text-sm font-medium tabular-nums text-foreground">
-              ${formatNumber(scenario.fabricCostPerKg)}
+              {currency}{formatNumber(scenario.fabricCostPerKg)}
             </span>
           </div>
           <div className="flex items-center justify-between gap-2 pb-1">

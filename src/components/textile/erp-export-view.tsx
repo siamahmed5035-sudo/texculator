@@ -39,6 +39,7 @@ import { FABRIC_DATABASE } from "@/lib/textile/fabric-db";
  */
 export function ErpExportView({ t }: { t: Translation }) {
   const history = useAppStore((s) => s.history);
+  const currency = "৳";
   const { toast } = useToast();
 
   // Derive the most recent entries of each type
@@ -66,7 +67,7 @@ export function ErpExportView({ t }: { t: Translation }) {
     if (!lastCost) return null;
     const m = lastCost.metrics;
     const inputs = lastCost.inputs;
-    const currency = (inputs["Currency"] as string) || (inputs[t.cost.costBasis] as string)?.[0] || "$";
+    const currency = (inputs["Currency"] as string) || (inputs[t.cost.costBasis] as string)?.[0] || "৳";
     return {
       currency,
       orderQuantity: m.orderQuantity ?? parseFloat(inputs[t.common.quantity] as string) ?? 0,
@@ -285,7 +286,7 @@ export function ErpExportView({ t }: { t: Translation }) {
           <div className="grid min-w-0 gap-3 grid-cols-1 @[400px]:grid-cols-2 @[600px]:grid-cols-4">
             <SourceStat label="Last GSM" value={lastGsm ? `${formatNumber(lastGsm.metrics.gsm)} g/m²` : "—"} />
             <SourceStat label="Last Consumption" value={lastConsumption ? `${formatNumber(lastConsumption.metrics.fabricWeightKg)} kg/pc` : "—"} />
-            <SourceStat label="Last FOB" value={lastCost ? `$${formatNumber(lastCost.metrics.fobPerPiece)}/pc` : "—"} />
+            <SourceStat label="Last FOB" value={lastCost ? `${currency}${formatNumber(lastCost.metrics.fobPerPiece)}/pc` : "—"} />
             <SourceStat label="Last Yarn" value={lastYarn ? `${formatNumber(lastYarn.metrics.Ne)} Ne` : "—"} />
           </div>
           <p className="mt-3 text-xs text-muted-foreground">

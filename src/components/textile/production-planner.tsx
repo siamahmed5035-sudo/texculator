@@ -55,6 +55,7 @@ function num(v: string): number {
 export function ProductionPlanner({ t }: Props) {
   const p = t.production;
   const cm = t.common;
+  const currency = "৳";
 
   const [orderQuantity, setOrderQuantity] = React.useState("10000");
   const [gsm, setGsm] = React.useState("160");
@@ -308,7 +309,7 @@ export function ProductionPlanner({ t }: Props) {
               <NumberWithSuffix
                 value={fabricCostPerKg}
                 onValueChange={setFabricCostPerKg}
-                suffix="$/kg"
+                suffix={`${currency}/kg`}
                 ariaLabel={p.fabricCostPerKg}
               />
             </Field>
@@ -332,7 +333,7 @@ export function ProductionPlanner({ t }: Props) {
             />
             <PrimaryResult
               label={p.fabricCost}
-              value={`$${formatNumber(result.fabricCost, 0)}`}
+              value={`${currency}${formatNumber(result.fabricCost, 0)}`}
             />
           </div>
 
