@@ -480,10 +480,12 @@ function ScenarioCard({
 
         {/* Stat rows */}
         <div className="mb-3 space-y-2">
-          <div className="flex items-center justify-between gap-2 border-b border-border/50 pb-2">
-            <span className="shrink-0 text-sm text-muted-foreground">Total</span>
-            <span className="shrink-0 font-mono text-sm font-medium tabular-nums text-foreground">
-              {currency}{formatNumber(scenario.totalCost)}
+          <div className="flex items-center justify-between gap-2 overflow-hidden border-b border-border/50 pb-2">
+            <span className="block shrink text-sm text-muted-foreground">Total</span>
+            <span className="flex shrink-0 items-baseline justify-end gap-1">
+              <span className="block truncate text-right font-mono text-sm font-medium tabular-nums text-foreground">
+                {currency}{formatNumber(scenario.totalCost)}
+              </span>
             </span>
           </div>
           <div className="border-b border-border/50 pb-2">
@@ -492,22 +494,28 @@ function ScenarioCard({
               {scenario.fabric.name}
             </span>
           </div>
-          <div className="flex items-center justify-between gap-2 border-b border-border/50 pb-2">
-            <span className="shrink-0 text-sm text-muted-foreground">GSM</span>
-            <span className="shrink-0 font-mono text-sm font-medium tabular-nums text-foreground">
-              {formatNumber(scenario.gsm)} <span className="text-xs text-muted-foreground">g/m²</span>
+          <div className="flex items-center justify-between gap-2 overflow-hidden border-b border-border/50 pb-2">
+            <span className="block shrink text-sm text-muted-foreground">GSM</span>
+            <span className="flex shrink-0 items-baseline justify-end gap-1">
+              <span className="block truncate text-right font-mono text-sm font-medium tabular-nums text-foreground">
+                {formatNumber(scenario.gsm)} <span className="text-xs text-muted-foreground">g/m²</span>
+              </span>
             </span>
           </div>
-          <div className="flex items-center justify-between gap-2 border-b border-border/50 pb-2">
-            <span className="shrink-0 text-sm text-muted-foreground">Cost / kg</span>
-            <span className="shrink-0 font-mono text-sm font-medium tabular-nums text-foreground">
-              {currency}{formatNumber(scenario.fabricCostPerKg)}
+          <div className="flex items-center justify-between gap-2 overflow-hidden border-b border-border/50 pb-2">
+            <span className="block shrink text-sm text-muted-foreground">Cost / kg</span>
+            <span className="flex shrink-0 items-baseline justify-end gap-1">
+              <span className="block truncate text-right font-mono text-sm font-medium tabular-nums text-foreground">
+                {currency}{formatNumber(scenario.fabricCostPerKg)}
+              </span>
             </span>
           </div>
-          <div className="flex items-center justify-between gap-2 pb-1">
-            <span className="shrink-0 text-sm text-muted-foreground">Consumption</span>
-            <span className="shrink-0 font-mono text-sm font-medium tabular-nums text-foreground">
-              {formatNumber(scenario.consumptionKg)} <span className="text-xs text-muted-foreground">kg</span>
+          <div className="flex items-center justify-between gap-2 overflow-hidden pb-1">
+            <span className="block shrink text-sm text-muted-foreground">Consumption</span>
+            <span className="flex shrink-0 items-baseline justify-end gap-1">
+              <span className="block truncate text-right font-mono text-sm font-medium tabular-nums text-foreground">
+                {formatNumber(scenario.consumptionKg)} <span className="text-xs text-muted-foreground">kg</span>
+              </span>
             </span>
           </div>
         </div>

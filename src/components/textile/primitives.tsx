@@ -126,12 +126,12 @@ export function PrimaryResult({
       <p className="min-w-0 break-words text-xs font-medium uppercase leading-tight tracking-wide text-muted-foreground">
         {label}
       </p>
-      <div className="mt-1 flex min-w-0 items-baseline gap-1.5">
-        <span className="min-w-0 whitespace-nowrap font-mono text-xl font-bold tabular-nums text-foreground @[120px]:text-2xl @[180px]:text-3xl">
+      <div className="mt-1 flex min-w-0 items-baseline gap-1">
+        <span className="min-w-0 break-all font-mono text-lg font-bold tabular-nums text-foreground @[100px]:text-xl @[140px]:text-2xl @[200px]:text-3xl">
           {value}
         </span>
-        {unit && <span className="shrink-0 whitespace-nowrap text-sm font-medium text-muted-foreground">{unit}</span>}
-        <span className="ml-auto shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100">
+        {unit && <span className="shrink-0 whitespace-nowrap text-xs font-medium text-muted-foreground @[140px]:text-sm">{unit}</span>}
+        <span className="ml-auto hidden shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 @[180px]:inline-flex">
           {copied ? <Check className="size-4 text-emerald-500" /> : <Copy className="size-4" />}
         </span>
       </div>
