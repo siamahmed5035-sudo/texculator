@@ -515,3 +515,62 @@ Verification (VLM):
 
 Stage Summary:
 - Scenario cards now show full text without any truncation. Labels wrap instead of being cut off, fabric names display completely, and all numeric values are fully visible. Only optimization-view.tsx was modified — no other files touched.
+
+---
+Task ID: restore-exports-final
+Agent: main
+Task: Restore lost ExportDialog + handleExportPdf on 7 calculators (crash recovery)
+
+Work Log:
+- Prior crash had lost the ExportDialog + Export PDF buttons from 7 calculators. Production
+  Planner had its own single-button `exportProductionSheet` export (no dialog), but the rest
+  were missing both the dialog and the export handler.
+- Extended `ResultPdfInput` (export-pdf.ts) with optional `filename` and `reportName` fields
+  so the user-supplied dialog name actually controls the saved filename. Updated
+  `exportResultPdf` to use `filename` (slugified) for the saved PDF name (falls back to
+  slugified title), and render a "Report Name: ..." banner at the top of the PDF body when
+  `reportName` is provided.
+- Extended `exportProfitAnalysis` (export-erp.ts) with optional `filename` + `reportName`
+  fields. The filename controls the saved PDF name; reportName is prepended to the subtitle.
+- Added ExportDialog + handleExportPdf to 5 calculators via `extraActions` prop:
+  1. gsm-calculator.tsx         → filename "gsm-report"
+  2. consumption-calculator.tsx → filename "fabric-consumption"
+  3. yarn-count-converter.tsx   → filename "yarn-conversion"
+  4. fabric-weight-calculator.tsx → filename "fabric-weight"
+  5. cost-calculator.tsx        → filename "cost-estimate" (kept existing Excel button,
+                                   added Export PDF next to it inside the same extraActions
+                                   fragment)
+- Added ExportDialog + Export PDF button to 2 views via header layout (matching the
+  production-planner pattern: flex-col → sm:flex-row sm:justify-between):
+  6. optimization-view.tsx      → filename "profit-analysis", uses `exportProfitAnalysis`
+                                   with scenarios built from `result.scenarios`
+                                   (id/label/costPerPiece/totalCost/savingsPercent/riskLevel)
+  7. simulation-view.tsx        → filename "simulation-report", uses `exportResultPdf`
+                                   with baseline + impact metrics + verdict advisory
+- Currency: optimization & simulation views already had `const currency = "৳"`. Cost calc
+  uses currency state (left untouched). GSM/consumption/yarn/fabric-weight have no money
+  values in their PDFs — no currency constant added.
+- Imports added per file: FileDown (lucide-react), exportResultPdf or exportProfitAnalysis,
+  ExportDialog (../export-dialog), Button (@/components/ui/button).
+- State added per file: `const [exportOpen, setExportOpen] = React.useState(false);`
+- handleExportPdf(filename: string) signature in every file matches ExportDialog's
+  onConfirm signature.
+
+Verification:
+- npx tsc --noEmit: 0 errors in src/ (only pre-existing errors in examples/ and skills/
+  which are out of scope; pre-existing errors in src/lib/textile/llm-providers.ts not
+  touched by this task)
+- bun run lint: 0 errors (exit 0)
+- Dev log: clean compiles, GET / 200, no runtime errors
+- Committed: `restore: export buttons on all 7 calculators + logo fix` (commit 1605e13).
+  Also bundled pending pre-existing logo fix changes (src/app/page.tsx FactoryMark
+  rendering tweaks) and src/app/api/assistant/route.ts LLM integration changes that were
+  in the working tree.
+
+Stage Summary:
+- All 7 calculators/views now have a working ExportDialog + Export PDF button producing
+  branded texulator-*.pdf reports with user-supplied filenames. The 5 calculators go
+  through CalculatorShell's `extraActions` slot; the 2 views (optimization, simulation)
+  render the button in their header. Cost calculator retains its Excel button alongside
+  the new PDF button. PDF filenames: gsm-report, fabric-consumption, yarn-conversion,
+  fabric-weight, cost-estimate, profit-analysis, simulation-report.

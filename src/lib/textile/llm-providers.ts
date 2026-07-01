@@ -260,7 +260,7 @@ async function callOpenAICompatible({
 
   const messages = [
     { role: "system", content: systemPrompt },
-    ...history.slice(-6).map((m) => ({
+    ...(history ?? []).slice(-6).map((m) => ({
       role: m.role === "assistant" ? ("assistant" as const) : ("user" as const),
       content: m.content,
     })),
@@ -314,7 +314,7 @@ async function callAnthropic({
 
   // Anthropic uses a top-level `system` field, not a system message.
   const messages = [
-    ...history.slice(-6).map((m) => ({
+    ...(history ?? []).slice(-6).map((m) => ({
       role: m.role === "assistant" ? ("assistant" as const) : ("user" as const),
       content: m.content,
     })),
@@ -363,7 +363,7 @@ async function callGemini({
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${settings.apiKey}`;
 
   const contents = [
-    ...history.slice(-6).map((m) => ({
+    ...(history ?? []).slice(-6).map((m) => ({
       role: m.role === "assistant" ? "model" : "user",
       parts: [{ text: m.content }],
     })),
