@@ -125,7 +125,7 @@ export function ErpExportView({ t }: { t: Translation }) {
             totalFabricKg: d.totalFabricKg,
             totalFabricWithWastageKg: d.totalFabricKg * (1 + d.wastage / 100),
             wastageKg: d.totalFabricKg * (d.wastage / 100),
-            fabricCost: d.totalFabricKg * 4.5,
+            fabricCost: d.totalFabricKg * d.fabricCostPerKg,
             avgConsumptionPerPieceKg: d.totalFabricKg / d.qty,
             cuttingEfficiencyPercent: 85,
             effectiveFabricKg: d.totalFabricKg * (1 + d.wastage / 100) / 0.85,
@@ -172,8 +172,8 @@ export function ErpExportView({ t }: { t: Translation }) {
           totalFabricKg: d.totalFabricKg,
           totalFabricWithWastageKg: d.totalFabricKg * (1 + d.wastage / 100),
           effectiveFabricKg: d.totalFabricKg * (1 + d.wastage / 100) / 0.85,
-          fabricCostPerKg: 4.5,
-          totalCost: d.totalFabricKg * 4.5,
+          fabricCostPerKg: 450,
+          totalCost: d.totalFabricKg * d.fabricCostPerKg,
           shrinkagePercent: fabric.shrinkagePercent,
         });
         toast({ title: t.erpExport.fabricOrder, description: "PDF generated" });

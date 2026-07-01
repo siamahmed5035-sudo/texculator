@@ -66,7 +66,7 @@ export function ProductionPlanner({ t }: Props) {
   const [sewingCapacity, setSewingCapacity] = React.useState("1500");
   const [finishingCapacity, setFinishingCapacity] = React.useState("1800");
   const [setupDays, setSetupDays] = React.useState("2");
-  const [fabricCostPerKg, setFabricCostPerKg] = React.useState("4.50");
+  const [fabricCostPerKg, setFabricCostPerKg] = React.useState("450");
   const [rows, setRows] = React.useState<SizeRow[]>(DEFAULT_ROWS);
 
   const updateRow = (idx: number, patch: Partial<SizeRow>) => {

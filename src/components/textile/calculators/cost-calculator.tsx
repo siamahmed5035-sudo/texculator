@@ -40,13 +40,13 @@ export function CostCalculator({ t, onSave }: Props) {
 
   const [costBasis, setCostBasis] = React.useState<CostBasis>("perKg");
   const [currency, setCurrency] = React.useState("$");
-  const [fabricUnitCost, setFabricUnitCost] = React.useState("4.50");
+  const [fabricUnitCost, setFabricUnitCost] = React.useState("450");
   const [consumption, setConsumption] = React.useState("0.25");
   const [consumptionKg, setConsumptionKg] = React.useState("0.25");
   const [wastage, setWastage] = React.useState("5");
-  const [labourCost, setLabourCost] = React.useState("0.30");
-  const [dyeingCost, setDyeingCost] = React.useState("2.00");
-  const [transportCost, setTransportCost] = React.useState("0.05");
+  const [labourCost, setLabourCost] = React.useState("35");
+  const [dyeingCost, setDyeingCost] = React.useState("200");
+  const [transportCost, setTransportCost] = React.useState("8");
   const [profitMargin, setProfitMargin] = React.useState("15");
   const [quantity, setQuantity] = React.useState("5000");
 
@@ -105,13 +105,13 @@ export function CostCalculator({ t, onSave }: Props) {
   const reset = () => {
     setCostBasis("perKg");
     setCurrency("$");
-    setFabricUnitCost("4.50");
+    setFabricUnitCost("450");
     setConsumption("0.25");
     setConsumptionKg("0.25");
     setWastage("5");
-    setLabourCost("0.30");
-    setDyeingCost("2.00");
-    setTransportCost("0.05");
+    setLabourCost("35");
+    setDyeingCost("200");
+    setTransportCost("8");
     setProfitMargin("15");
     setQuantity("5000");
   };

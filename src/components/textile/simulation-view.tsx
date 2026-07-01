@@ -75,17 +75,17 @@ const FIELD_OPTIONS: { key: FieldKey; labelKey: SimLabelKey; icon: React.ReactNo
 const PRESETS = [-20, -10, -5, 5, 10, 20];
 
 const DEFAULT_BASELINE = {
-  costPerPiece: 2.03,
-  totalCost: 10156.25,
-  totalProfit: 1523.44,
+  costPerPiece: 203,
+  totalCost: 1015625,
+  totalProfit: 152344,
   totalFabric: 1312.5,
   consumptionKg: 0.25,
   gsm: 160,
   wastagePercent: 5,
   quantity: 5000,
-  fabricCostPerKg: 4.5,
+  fabricCostPerKg: 450,
   profitMarginPercent: 15,
-  labourCostPerPiece: 0.3,
+  labourCostPerPiece: 35,
 };
 
 export function SimulationView({ t }: Props) {

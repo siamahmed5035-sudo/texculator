@@ -82,10 +82,10 @@ export function OptimizationView({ t }: Props) {
   const [quantity, setQuantity] = React.useState("5000");
   const [currentGsm, setCurrentGsm] = React.useState("160");
   const [currentConsumption, setCurrentConsumption] = React.useState("0.15");
-  const [currentFabricCost, setCurrentFabricCost] = React.useState("4.50");
-  const [labourCost, setLabourCost] = React.useState("0.30");
-  const [dyeingCost, setDyeingCost] = React.useState("2.00");
-  const [transportCost, setTransportCost] = React.useState("0.05");
+  const [currentFabricCost, setCurrentFabricCost] = React.useState("450");
+  const [labourCost, setLabourCost] = React.useState("35");
+  const [dyeingCost, setDyeingCost] = React.useState("200");
+  const [transportCost, setTransportCost] = React.useState("8");
   const [profitMargin, setProfitMargin] = React.useState("15");
   const [season, setSeason] = React.useState<Season>("all-season");
   const [targetReduction, setTargetReduction] = React.useState("8");
