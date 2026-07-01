@@ -5,36 +5,23 @@ import {
   searchFabrics,
   type ParsedIntent,
 } from "@/lib/textile/ai-engine";
-import { GARMENT_PRESETS, type GarmentType } from "@/lib/textile/formulas";
+import { GARMENT_PRESETS } from "@/lib/textile/formulas";
 import { FABRIC_DATABASE, recommendFabrics } from "@/lib/textile/fabric-db";
+import {
+  callLlm,
+  hasCustomLlm,
+  TEXULATOR_SYSTEM_PROMPT,
+  friendlyError,
+  type LlmSettings,
+} from "@/lib/textile/llm-providers";
 
 export const runtime = "nodejs";
 export const maxDuration = 30;
 
-const SYSTEM_PROMPT = `You are TEXULATOR's AI assistant — a senior textile manufacturing engineer with 20+ years in RMG (ready-made garment) production, fabric sourcing, and cost engineering.
-
-You help merchandisers, factory planners, and production managers with:
-- Fabric selection (cotton, polyester, lycra, blends, wool, linen)
-- GSM (grams per square meter) recommendations per garment type & season
-- Yarn count (Ne, Nm, Tex, Denier) selection
-- Fabric consumption per garment (with shrinkage & wastage)
-- FOB cost estimation (fabric + labour + dyeing + transport + profit margin)
-- Production planning (size ratios, cutting efficiency, timelines)
-- Cost optimization (A/B/C scenarios with risk & quality impact)
-
-Always:
-- Give precise, engineering-grade answers with numbers
-- Reference industry standards (ISO 3801, ASTM D1059, ISO 1144)
-- Explain your reasoning briefly like a factory engineer would
-- When relevant, suggest the user try a specific calculator in the app
-- Keep answers concise (3-6 sentences) unless asked for detail
-- Use $ for currency unless told otherwise
-
-If the user asks something outside textile manufacturing, politely redirect to textile topics.`;
-
 interface AssistantRequestBody {
   query: string;
   history?: { role: "user" | "assistant"; content: string }[];
+  llmSettings?: LlmSettings | null;
 }
 
 /**
@@ -45,7 +32,6 @@ function buildContextualPrompt(query: string): string {
   const intent: ParsedIntent = parseNaturalLanguage(query);
   let context = `User query: "${query}"\n\nParsed intent: ${intent.intent}\nReasoning: ${intent.reasoning}\n`;
 
-  // Attach relevant database slices
   if (intent.garmentType) {
     const preset = GARMENT_PRESETS[intent.garmentType];
     context += `\nGarment context: ${preset.label} (icon: ${preset.icon}). Default dimensions available in the app.\n`;
@@ -60,7 +46,7 @@ function buildContextualPrompt(query: string): string {
     });
     context += `\nTop fabric recommendations from our database:\n`;
     recs.forEach((r, i) => {
-      context += `${i + 1}. ${r.fabric.name} — GSM ${r.fabric.gsmRange[0]}-${r.fabric.gsmRange[1]} (typical ${r.fabric.typicalGsm}), $${r.fabric.typicalCostPerKg.toFixed(2)}/kg, shrinkage ${r.fabric.shrinkagePercent}%, score ${r.score}/100. ${r.reasons.join("; ")}.\n`;
+      context += `${i + 1}. ${r.fabric.name} — GSM ${r.fabric.gsmRange[0]}-${r.fabric.gsmRange[1]} (typical ${r.fabric.typicalGsm}), ৳${r.fabric.typicalCostPerKg.toFixed(2)}/kg, shrinkage ${r.fabric.shrinkagePercent}%, score ${r.score}/100. ${r.reasons.join("; ")}.\n`;
     });
   }
 
@@ -75,7 +61,7 @@ function buildContextualPrompt(query: string): string {
 export async function POST(req: Request) {
   try {
     const body = (await req.json()) as AssistantRequestBody;
-    const { query, history = [] } = body;
+    const { query, history = [], llmSettings = null } = body;
 
     if (!query || typeof query !== "string") {
       return NextResponse.json(
@@ -89,34 +75,80 @@ export async function POST(req: Request) {
 
     let aiResponse = "";
     let usedLLM = false;
+    let source: "llm" | "local" = "local";
 
-    try {
-      const zai = await ZAI.create();
-      const messages: ChatMessage[] = [
-        { role: "system", content: SYSTEM_PROMPT },
-        ...history.slice(-6).map<ChatMessage>((m) => ({
-          role: m.role === "assistant" ? "assistant" : "user",
-          content: m.content,
-        })),
-        {
-          role: "user",
-          content: contextPrompt + "\n\nAnswer the user's query concisely as a textile engineering expert. If a calculator action is suggested, mention it.",
-        },
-      ];
-
-      const completion = await zai.chat.completions.create({
-        messages,
-        thinking: { type: "disabled" },
-      });
-      aiResponse = completion.choices[0]?.message?.content ?? "";
-      if (aiResponse.trim()) usedLLM = true;
-    } catch (llmErr) {
-      console.error("[assistant] LLM failed, using local fallback:", llmErr);
+    /* ---------------------------------------------------------------- */
+    /* PATH 1 — Custom LLM (user-supplied API key + provider)            */
+    /* ---------------------------------------------------------------- */
+    if (hasCustomLlm(llmSettings)) {
+      try {
+        const { content } = await callLlm({
+          settings: llmSettings!,
+          systemPrompt: TEXULATOR_SYSTEM_PROMPT,
+          userMessage:
+            contextPrompt +
+            "\n\nAnswer the user's query concisely as a textile engineering expert. If a calculator action is suggested, mention it.",
+          history,
+        });
+        if (content.trim()) {
+          aiResponse = content;
+          usedLLM = true;
+          source = "llm";
+        }
+      } catch (err) {
+        console.error("[assistant] custom LLM failed:", err);
+        // Surface the friendly error as a short prefix so the user can act on it,
+        // then fall through to the z-ai fallback below.
+        const errMsg =
+          err instanceof Error ? err.message : "Unknown LLM error";
+        aiResponse = `⚠️ Your ${llmSettings!.provider} LLM returned an error: ${friendlyError(
+          errMsg,
+          llmSettings!.provider
+        )}\n\nFalling back to the built-in AI:\n\n`;
+      }
     }
 
-    // Local fallback if LLM unavailable/empty
+    /* ---------------------------------------------------------------- */
+    /* PATH 2 — Built-in z-ai SDK                                       */
+    /* ---------------------------------------------------------------- */
     if (!usedLLM) {
-      aiResponse = generateLocalResponse(query, intent);
+      try {
+        const zai = await ZAI.create();
+        const messages: ChatMessage[] = [
+          { role: "system", content: TEXULATOR_SYSTEM_PROMPT },
+          ...history.slice(-6).map<ChatMessage>((m) => ({
+            role: m.role === "assistant" ? "assistant" : "user",
+            content: m.content,
+          })),
+          {
+            role: "user",
+            content:
+              contextPrompt +
+              "\n\nAnswer the user's query concisely as a textile engineering expert. If a calculator action is suggested, mention it.",
+          },
+        ];
+
+        const completion = await zai.chat.completions.create({
+          messages,
+          thinking: { type: "disabled" },
+        });
+        const zaiContent = completion.choices[0]?.message?.content ?? "";
+        if (zaiContent.trim()) {
+          // If we had a custom-LLM error prefix, append the z-ai response after it
+          aiResponse = aiResponse ? aiResponse + zaiContent : zaiContent;
+          usedLLM = true;
+          source = "llm";
+        }
+      } catch (llmErr) {
+        console.error("[assistant] z-ai LLM failed, using local fallback:", llmErr);
+      }
+    }
+
+    /* ---------------------------------------------------------------- */
+    /* PATH 3 — Local fallback (deterministic, data-grounded)           */
+    /* ---------------------------------------------------------------- */
+    if (!usedLLM) {
+      aiResponse = (aiResponse ? aiResponse : "") + generateLocalResponse(query, intent);
     }
 
     return NextResponse.json({
@@ -124,7 +156,7 @@ export async function POST(req: Request) {
       intent: intent.intent,
       reasoning: intent.reasoning,
       suggestedAction: intent.suggestedAction ?? null,
-      source: usedLLM ? "llm" : "local",
+      source,
     });
   } catch (err) {
     console.error("[assistant] fatal:", err);
@@ -177,7 +209,7 @@ function generateLocalResponse(query: string, intent: ParsedIntent): string {
       });
       if (recs[0]) {
         const f = recs[0].fabric;
-        return `For ${garment?.label ?? "this garment"}${season ? ` in ${season}` : ""}, I recommend ${f.name} at ${f.typicalGsm} g/m² (range ${f.gsmRange[0]}–${f.gsmRange[1]}). ${season === "summer" ? "Lighter GSM improves breathability." : season === "winter" ? "Heavier GSM retains warmth." : ""} Cost ≈ $${f.typicalCostPerKg.toFixed(2)}/kg, shrinkage ${f.shrinkagePercent}%. Score: ${recs[0].score}/100.`;
+        return `For ${garment?.label ?? "this garment"}${season ? ` in ${season}` : ""}, I recommend ${f.name} at ${f.typicalGsm} g/m² (range ${f.gsmRange[0]}–${f.gsmRange[1]}). ${season === "summer" ? "Lighter GSM improves breathability." : season === "winter" ? "Heavier GSM retains warmth." : ""} Cost ≈ ৳${f.typicalCostPerKg.toFixed(2)}/kg, shrinkage ${f.shrinkagePercent}%. Score: ${recs[0].score}/100.`;
       }
       return `Typical GSM for ${garment?.label ?? "apparel"}: 160–220 for knit, 120–240 for woven. Specify season for a sharper recommendation.`;
     }
@@ -196,7 +228,7 @@ function generateLocalResponse(query: string, intent: ParsedIntent): string {
       });
       const lines = recs.map(
         (r, i) =>
-          `${i + 1}. ${r.fabric.name} — $${r.fabric.typicalCostPerKg.toFixed(2)}/kg, GSM ${r.fabric.typicalGsm}, score ${r.score}/100`
+          `${i + 1}. ${r.fabric.name} — ৳${r.fabric.typicalCostPerKg.toFixed(2)}/kg, GSM ${r.fabric.typicalGsm}, score ${r.score}/100`
       );
       return `Top fabric matches from our database (${FABRIC_DATABASE.length} fabrics):\n\n${lines.join("\n")}\n\nOpen the Fabric Database to see full properties (shrinkage, breathability, durability, seasonal suitability).`;
     }
@@ -216,7 +248,7 @@ function generateLocalResponse(query: string, intent: ParsedIntent): string {
 
     case "profit-estimate": {
       const qty = intent.quantity ?? 1000;
-      return `To estimate profit for ${qty.toLocaleString()} pieces, I need: fabric cost/kg, consumption/piece, wastage%, labour, dyeing, transport, and your target margin %. Open the Cost Estimator — it computes FOB/piece, total profit and realised margin automatically. As a rough benchmark, a 5,000-pc T-shirt order at $4/kg fabric, 0.15 kg/piece, 15% margin yields ~$1,500 profit.`;
+      return `To estimate profit for ${qty.toLocaleString()} pieces, I need: fabric cost/kg, consumption/piece, wastage%, labour, dyeing, transport, and your target margin %. Open the Cost Estimator — it computes FOB/piece, total profit and realised margin automatically. As a rough benchmark, a 5,000-pc T-shirt order at ৳4/kg fabric, 0.15 kg/piece, 15% margin yields ~৳1,500 profit.`;
     }
 
     case "navigate": {
@@ -227,7 +259,7 @@ function generateLocalResponse(query: string, intent: ParsedIntent): string {
       // try fabric search
       const results = searchFabrics(lower);
       if (results.length > 0 && (lower.includes("fabric") || lower.includes("cotton") || lower.includes("polyester"))) {
-        const top = results.slice(0, 3).map((f) => `${f.name} ($${f.typicalCostPerKg.toFixed(2)}/kg, GSM ${f.typicalGsm})`);
+        const top = results.slice(0, 3).map((f) => `${f.name} (৳${f.typicalCostPerKg.toFixed(2)}/kg, GSM ${f.typicalGsm})`);
         return `I found these matching fabrics in our database:\n\n${top.join("\n")}\n\nAsk me about GSM, yarn count, cost, or production planning for any of these.`;
       }
       return `I'm your textile engineering assistant. I can help with: fabric selection, GSM recommendations, yarn count conversion, fabric consumption, FOB cost estimation, production planning, and cost optimization. Try asking "How much fabric for 10,000 T-shirts?" or "What GSM is best for a summer hoodie?"`;

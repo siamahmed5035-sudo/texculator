@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Scale } from "lucide-react";
+import { Scale, FileDown } from "lucide-react";
 import {
   calculateGsm,
   formatNumber,
@@ -17,10 +17,13 @@ import {
   detectUnitMistakes,
   FABRIC_TYPE_GSM,
 } from "@/lib/textile/intelligence";
+import { exportResultPdf } from "@/lib/textile/export-pdf";
+import { Button } from "@/components/ui/button";
 import type { Translation } from "@/lib/i18n/translations";
 import { validatePositiveNumber, isValidResult } from "@/lib/textile/validators";
 import { SafeResultDisplay } from "../validated-components";
 import { CalculatorShell } from "../calculator-shell";
+import { ExportDialog } from "../export-dialog";
 import {
   AdvisoryList,
   Field,
@@ -39,6 +42,7 @@ interface Props {
 export function GsmCalculator({ t, onSave }: Props) {
   const c = t.gsm;
   const cm = t.common;
+  const [exportOpen, setExportOpen] = React.useState(false);
 
   const [weight, setWeight] = React.useState("50");
   const [weightUnit, setWeightUnit] = React.useState<WeightUnit>("g");
@@ -160,6 +164,36 @@ export function GsmCalculator({ t, onSave }: Props) {
     });
   };
 
+  const handleExportPdf = (filename: string) => {
+    const fabricLabel =
+      FABRIC_TYPE_GSM.find((f) => f.id === fabricType)?.label ?? fabricType;
+    exportResultPdf({
+      filename,
+      reportName: filename,
+      title: c.title,
+      subtitle: c.subtitle,
+      inputs: [
+        { label: c.fabricWeight, value: `${weight} ${weightUnit}` },
+        { label: c.fabricLength, value: `${length} ${lengthUnit}` },
+        { label: c.fabricWidth, value: `${width} ${widthUnit}` },
+        {
+          label: c.fabricShape,
+          value: shape === "rectangular" ? c.rectangular : c.tubular,
+        },
+        ...(fabricType ? [{ label: c.fabricType, value: fabricLabel }] : []),
+      ],
+      results: [
+        { label: c.resultGsm, value: formatNumber(result.gsm), unit: "g/m²" },
+        { label: c.areaLabel, value: formatNumber(result.areaM2), unit: "m²" },
+        { label: cm.weight, value: formatNumber(result.weightGrams), unit: "g" },
+        { label: cm.length, value: formatNumber(result.lengthM), unit: "m" },
+        { label: cm.width, value: formatNumber(result.widthM), unit: "m" },
+      ],
+      formula: c.formulaText,
+      advisories: advisories.map((a) => ({ title: a.title, message: a.message })),
+    });
+  };
+
   const renderShapeButton = (s: FabricShape) => {
     const active = shape === s;
     return (
@@ -197,6 +231,25 @@ export function GsmCalculator({ t, onSave }: Props) {
       onSave={handleSave}
       saveKey={saveKey}
       advisories={<AdvisoryList advisories={advisories} label={cm.advisories} />}
+      extraActions={
+        <>
+          <Button
+            variant="outline"
+            size="sm"
+            type="button"
+            onClick={() => setExportOpen(true)}
+          >
+            <FileDown className="size-4" />
+            {cm.exportPdf}
+          </Button>
+          <ExportDialog
+            open={exportOpen}
+            onOpenChange={setExportOpen}
+            defaultFilename="gsm-report"
+            onConfirm={handleExportPdf}
+          />
+        </>
+      }
       result={
         <SafeResultDisplay isValid={gsmValid}>
         <ResultGroup>

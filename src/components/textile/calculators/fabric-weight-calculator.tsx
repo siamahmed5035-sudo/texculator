@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Weight } from "lucide-react";
+import { Weight, FileDown } from "lucide-react";
 import {
   calculateFabricWeight,
   formatNumber,
@@ -15,10 +15,13 @@ import {
   checkGsmRealism,
   detectUnitMistakes,
 } from "@/lib/textile/intelligence";
+import { exportResultPdf } from "@/lib/textile/export-pdf";
+import { Button } from "@/components/ui/button";
 import type { Translation } from "@/lib/i18n/translations";
 import { validatePositiveNumber, isValidResult } from "@/lib/textile/validators";
 import { SafeResultDisplay } from "../validated-components";
 import { CalculatorShell } from "../calculator-shell";
+import { ExportDialog } from "../export-dialog";
 import {
   AdvisoryList,
   Field,
@@ -46,6 +49,7 @@ export function FabricWeightCalculator({ t, onSave }: Props) {
   const c = t.fabricWeight;
   const cm = t.common;
   const cg = t.gsm;
+  const [exportOpen, setExportOpen] = React.useState(false);
 
   const [gsm, setGsm] = React.useState("180");
   const [length, setLength] = React.useState("100");
@@ -122,6 +126,34 @@ export function FabricWeightCalculator({ t, onSave }: Props) {
     shape,
   });
 
+  const handleExportPdf = (filename: string) => {
+    exportResultPdf({
+      filename,
+      reportName: filename,
+      title: c.title,
+      subtitle: c.subtitle,
+      inputs: [
+        { label: cm.gsm, value: `${gsm} g/m²` },
+        { label: cm.length, value: `${length} ${lengthUnit}` },
+        { label: cm.width, value: `${width} ${widthUnit}` },
+        { label: c.outputUnit, value: outputUnit },
+        {
+          label: cg.fabricShape,
+          value: shape === "rectangular" ? cg.rectangular : cg.tubular,
+        },
+      ],
+      results: [
+        { label: c.resultWeight, value: formatNumber(result.totalWeight), unit: outputUnit },
+        { label: `${cm.weight} (g)`, value: formatNumber(result.totalGrams), unit: "g" },
+        { label: cm.area, value: formatNumber(result.areaM2), unit: "m²" },
+        { label: cm.length, value: formatNumber(result.lengthM), unit: "m" },
+        { label: cm.width, value: formatNumber(result.widthM), unit: "m" },
+      ],
+      formula: c.formulaText,
+      advisories: advisories.map((a) => ({ title: a.title, message: a.message })),
+    });
+  };
+
   const handleSave = () => {
     onSave({
       calculator: "fabric-weight",
@@ -187,6 +219,25 @@ export function FabricWeightCalculator({ t, onSave }: Props) {
       onSave={handleSave}
       saveKey={saveKey}
       advisories={<AdvisoryList advisories={advisories} label={cm.advisories} />}
+      extraActions={
+        <>
+          <Button
+            variant="outline"
+            size="sm"
+            type="button"
+            onClick={() => setExportOpen(true)}
+          >
+            <FileDown className="size-4" />
+            {cm.exportPdf}
+          </Button>
+          <ExportDialog
+            open={exportOpen}
+            onOpenChange={setExportOpen}
+            defaultFilename="fabric-weight"
+            onConfirm={handleExportPdf}
+          />
+        </>
+      }
       result={
         <SafeResultDisplay isValid={calcValid}>
         <ResultGroup>

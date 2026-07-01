@@ -60,11 +60,33 @@ export interface ResultPdfInput {
   results: { label: string; value: string; unit?: string }[];
   formula?: string;
   advisories?: { title: string; message: string }[];
+  /** Base filename (without extension) — defaults to slugified title. */
+  filename?: string;
+  /** User-provided report name (shown at the top of the PDF body). */
+  reportName?: string;
+}
+
+function slugifyFilename(input: string): string {
+  return input
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/-+/g, "-")
+    .replace(/^-|-$/g, "");
 }
 
 export function exportResultPdf(opts: ResultPdfInput) {
   const doc = new jsPDF({ unit: "mm", format: "a4" });
   let y = header(doc, opts.title, opts.subtitle);
+
+  // Optional user-supplied report name banner
+  if (opts.reportName && opts.reportName.trim()) {
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(10);
+    doc.setTextColor(180, 90, 0);
+    doc.text(`Report Name: ${opts.reportName.trim()}`, 14, y);
+    y += 6;
+  }
 
   doc.setFont("helvetica", "bold");
   doc.setFontSize(11);
@@ -148,8 +170,11 @@ export function exportResultPdf(opts: ResultPdfInput) {
   }
 
   footer(doc);
-  const safe = opts.title.replace(/[^a-z0-9]+/gi, "-").toLowerCase();
-  doc.save(`texulator-${safe}.pdf`);
+  const baseSlug =
+    opts.filename && opts.filename.trim()
+      ? slugifyFilename(opts.filename)
+      : slugifyFilename(opts.title);
+  doc.save(`texulator-${baseSlug || "report"}.pdf`);
 }
 
 export function exportHistoryPdf(entries: HistoryEntry[]) {

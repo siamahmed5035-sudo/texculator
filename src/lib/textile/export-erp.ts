@@ -475,9 +475,20 @@ export function exportProfitAnalysis(opts: {
     savingsPercent: number;
     riskLevel: string;
   }[];
+  /** Optional base filename (without extension). */
+  filename?: string;
+  /** Optional user-supplied report name (shown in the subtitle). */
+  reportName?: string;
 }) {
   const doc = new jsPDF({ unit: "mm", format: "a4" });
-  let y = header(doc, "Profit Analysis Report", `Order: ${num(opts.orderQuantity, 0)} pcs · Margin target: ${opts.profitMarginPercent}%`);
+  const subtitleParts: string[] = [
+    `Order: ${num(opts.orderQuantity, 0)} pcs`,
+    `Margin target: ${opts.profitMarginPercent}%`,
+  ];
+  if (opts.reportName && opts.reportName.trim()) {
+    subtitleParts.unshift(`Report: ${opts.reportName.trim()}`);
+  }
+  let y = header(doc, "Profit Analysis Report", subtitleParts.join(" · "));
 
   // KPIs
   doc.setFont("helvetica", "bold");
@@ -535,5 +546,14 @@ export function exportProfitAnalysis(opts: {
   }
 
   footer(doc);
-  doc.save("texulator-profit-analysis.pdf");
+  const baseSlug =
+    opts.filename && opts.filename.trim()
+      ? opts.filename
+          .trim()
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, "-")
+          .replace(/-+/g, "-")
+          .replace(/^-|-$/g, "")
+      : "profit-analysis";
+  doc.save(`texulator-${baseSlug}.pdf`);
 }

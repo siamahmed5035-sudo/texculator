@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Scissors } from "lucide-react";
+import { Scissors, FileDown } from "lucide-react";
 import {
   calculateConsumption,
   formatNumber,
@@ -15,7 +15,10 @@ import {
   checkGsmRealism,
   type Advisory,
 } from "@/lib/textile/intelligence";
+import { exportResultPdf } from "@/lib/textile/export-pdf";
+import { Button } from "@/components/ui/button";
 import { CalculatorShell } from "../calculator-shell";
+import { ExportDialog } from "../export-dialog";
 import {
   GlassCard,
   PrimaryResult,
@@ -45,6 +48,7 @@ const GARMENT_TYPES: GarmentType[] = [
 export function ConsumptionCalculator({ t, onSave }: Props) {
   const c = t.consumption;
   const cm = t.common;
+  const [exportOpen, setExportOpen] = React.useState(false);
 
   const [garmentType, setGarmentType] = React.useState<GarmentType>("tshirt");
   const [bodyLength, setBodyLength] = React.useState("70");
@@ -136,6 +140,40 @@ export function ConsumptionCalculator({ t, onSave }: Props) {
 
   const saveKey = `${garmentType}-${bodyLength}-${chestWidth}-${sleeveLength}-${sleeveWidth}-${hemAllowance}-${fabricWidth}-${gsm}-${shrinkage}-${cuttingWastage}-${endWastage}`;
 
+  const handleExportPdf = (filename: string) => {
+    exportResultPdf({
+      filename,
+      reportName: filename,
+      title: c.title,
+      subtitle: c.subtitle,
+      inputs: [
+        { label: cm.garmentType, value: GARMENT_PRESETS[garmentType].label },
+        { label: c.bodyLength, value: `${bodyLength} cm` },
+        { label: c.chestWidth, value: `${chestWidth} cm` },
+        { label: c.sleeveLength, value: `${sleeveLength} cm` },
+        { label: c.sleeveWidth, value: `${sleeveWidth} cm` },
+        { label: c.hemAllowance, value: `${hemAllowance} cm` },
+        { label: cm.fabricWidth, value: `${fabricWidth} cm` },
+        { label: cm.gsm, value: `${gsm} g/m²` },
+        { label: c.shrinkage, value: `${shrinkage}%` },
+        { label: c.cuttingWastage, value: `${cuttingWastage}%` },
+        { label: c.endWastage, value: `${endWastage}%` },
+      ],
+      results: [
+        { label: c.resultLength, value: formatNumber(result.fabricLengthM), unit: "m" },
+        { label: c.resultWeight, value: formatNumber(result.fabricWeightKg), unit: "kg" },
+        { label: c.patternArea, value: formatNumber(result.patternAreaCm2), unit: "cm²" },
+        { label: c.fabricArea, value: formatNumber(result.fabricAreaCm2), unit: "cm²" },
+        { label: c.totalArea, value: formatNumber(result.totalAreaM2), unit: "m²" },
+        { label: c.shrinkageExtra, value: formatNumber(result.shrinkageExtraCm2), unit: "cm²" },
+        { label: c.cuttingExtra, value: formatNumber(result.cuttingExtraCm2), unit: "cm²" },
+        { label: c.endExtra, value: formatNumber(result.endExtraCm2), unit: "cm²" },
+      ],
+      formula: c.formulaText,
+      advisories: advisories.map((a) => ({ title: a.title, message: a.message })),
+    });
+  };
+
   const handleSave = () => {
     onSave({
       calculator: "consumption",
@@ -189,6 +227,25 @@ export function ConsumptionCalculator({ t, onSave }: Props) {
       saveKey={saveKey}
       advisories={
         <AdvisoryList advisories={advisories} label={cm.advisories} />
+      }
+      extraActions={
+        <>
+          <Button
+            variant="outline"
+            size="sm"
+            type="button"
+            onClick={() => setExportOpen(true)}
+          >
+            <FileDown className="size-4" />
+            {cm.exportPdf}
+          </Button>
+          <ExportDialog
+            open={exportOpen}
+            onOpenChange={setExportOpen}
+            defaultFilename="fabric-consumption"
+            onConfirm={handleExportPdf}
+          />
+        </>
       }
       result={
         <SafeResultDisplay isValid={calcValid}>

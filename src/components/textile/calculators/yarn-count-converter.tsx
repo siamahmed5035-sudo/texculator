@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { GitCompareArrows, Info } from "lucide-react";
+import { GitCompareArrows, Info, FileDown } from "lucide-react";
 import {
   convertYarnCount,
   formatNumber,
@@ -13,7 +13,10 @@ import {
   type HistoryEntry,
 } from "@/lib/textile/formulas";
 import { checkYarnRealism, type Advisory } from "@/lib/textile/intelligence";
+import { exportResultPdf } from "@/lib/textile/export-pdf";
+import { Button } from "@/components/ui/button";
 import { CalculatorShell } from "../calculator-shell";
+import { ExportDialog } from "../export-dialog";
 import {
   GlassCard,
   PrimaryResult,
@@ -51,6 +54,7 @@ const FEEL_ACCENT: Record<YarnFeelCategory, string> = {
 export function YarnCountConverter({ t, onSave }: Props) {
   const c = t.yarn;
   const cm = t.common;
+  const [exportOpen, setExportOpen] = React.useState(false);
 
   const [value, setValue] = React.useState("30");
   const [fromSystem, setFromSystem] =
@@ -79,6 +83,28 @@ export function YarnCountConverter({ t, onSave }: Props) {
   };
 
   const saveKey = `${value}-${fromSystem}`;
+
+  const handleExportPdf = (filename: string) => {
+    exportResultPdf({
+      filename,
+      reportName: filename,
+      title: c.title,
+      subtitle: c.subtitle,
+      inputs: [
+        { label: c.inputValue, value: `${value} ${fromSystem}` },
+        { label: c.inputSystem, value: fromSystem },
+      ],
+      results: [
+        { label: "Ne", value: formatNumber(result.Ne) },
+        { label: "Nm", value: formatNumber(result.Nm) },
+        { label: "Tex", value: formatNumber(result.Tex) },
+        { label: "Denier", value: formatNumber(result.Denier) },
+        { label: c.feelCategory, value: feelInfo.label },
+      ],
+      formula: c.formulaText,
+      advisories: advisories.map((a) => ({ title: a.title, message: a.message })),
+    });
+  };
 
   const handleSave = () => {
     onSave({
@@ -124,6 +150,25 @@ export function YarnCountConverter({ t, onSave }: Props) {
       saveKey={saveKey}
       advisories={
         <AdvisoryList advisories={advisories} label={cm.advisories} />
+      }
+      extraActions={
+        <>
+          <Button
+            variant="outline"
+            size="sm"
+            type="button"
+            onClick={() => setExportOpen(true)}
+          >
+            <FileDown className="size-4" />
+            {cm.exportPdf}
+          </Button>
+          <ExportDialog
+            open={exportOpen}
+            onOpenChange={setExportOpen}
+            defaultFilename="yarn-conversion"
+            onConfirm={handleExportPdf}
+          />
+        </>
       }
       result={
         <ResultGroup>

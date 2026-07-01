@@ -282,8 +282,8 @@ export default function Home() {
         </Button>
 
         <div className="flex items-center gap-2 md:hidden">
-          <div className="flex size-7 items-center justify-center rounded-md bg-primary text-primary-foreground">
-            <FactoryMark className="size-4" />
+          <div className="flex size-7 items-center justify-center rounded-md overflow-hidden">
+            <FactoryMark className="size-7" />
           </div>
           <span className="text-sm font-bold">{t.appName}</span>
         </div>
@@ -447,7 +447,7 @@ export default function Home() {
       <footer className="mt-auto hidden border-t bg-background py-3 md:block no-print">
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-2 px-4 text-xs text-muted-foreground sm:flex-row sm:px-6 lg:px-8">
           <p className="flex items-center gap-1.5">
-            <FactoryMark className="size-3.5 text-primary" />
+            <FactoryMark className="size-3.5" />
             <span className="font-medium text-foreground">{t.appName}</span>
             <span>· AI-Powered Textile Manufacturing OS · ISO 3801 · ASTM D1059</span>
           </p>
@@ -489,8 +489,8 @@ function DesktopSidebar({
       )}
     >
       <div className="flex h-14 items-center gap-2 border-b px-3">
-        <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-          <FactoryMark className="size-5" />
+        <div className="flex size-8 shrink-0 items-center justify-center rounded-lg overflow-hidden">
+          <FactoryMark className="size-8" />
         </div>
         {!collapsed && (
           <div className="min-w-0">
@@ -513,7 +513,7 @@ function DesktopSidebar({
           </>
         ) : (
           <div className="flex justify-center">
-            <FactoryMark className="size-4 text-muted-foreground" />
+            <FactoryMark className="size-4" />
           </div>
         )}
       </div>
@@ -610,8 +610,8 @@ function MobileNav({
   return (
     <div className="flex h-full flex-col">
       <div className="flex h-14 items-center gap-2 border-b px-4">
-        <div className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-          <FactoryMark className="size-5" />
+        <div className="flex size-8 items-center justify-center rounded-lg overflow-hidden">
+          <FactoryMark className="size-8" />
         </div>
         <div className="min-w-0">
           <p className="truncate text-sm font-bold">{t.appName}</p>
@@ -673,20 +673,19 @@ function BottomNav({
 }
 
 /* Local factory mark icon */
+/* TEXULATOR logo — uses brand image, SVG fallback */
 function FactoryMark({ className }: { className?: string }) {
   return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
+    <img
+      src="/logo.png"
+      alt=""
       className={className}
       aria-hidden
-    >
-      <path d="M2 20a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8l-7 5V8l-7 5V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z" />
-      <path d="M17 18h1M12 18h1M7 18h1" />
-    </svg>
+      onError={(e) => {
+        const target = e.currentTarget;
+        target.onerror = null;
+        target.outerHTML = '<svg viewBox="0 0 512 512" class="' + (target.className || '') + '" aria-hidden="true"><rect width="512" height="512" fill="#FFFFFF"/><path d="M 140 140 Q 256 200 372 140 L 372 200 Q 256 260 140 200 Z" fill="#2563EB" rx="30"/><path d="M 372 140 Q 312 256 372 372 L 312 372 Q 252 256 312 140 Z" fill="#0891B2" rx="30"/><path d="M 372 372 Q 256 312 140 372 L 140 312 Q 256 252 372 312 Z" fill="#3B82F6" rx="30"/><path d="M 140 372 Q 200 256 140 140 L 200 140 Q 260 256 200 372 Z" fill="#06B6D4" rx="30"/><circle cx="256" cy="256" r="20" fill="#1E40AF" opacity="0.4"/></svg>';
+      }}
+    />
   );
 }

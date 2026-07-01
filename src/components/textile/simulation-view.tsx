@@ -24,6 +24,7 @@ import {
   Coins,
   Package,
   Percent,
+  FileDown,
 } from "lucide-react";
 import {
   BarChart,
@@ -39,9 +40,12 @@ import {
   type SimulationChange,
 } from "@/lib/textile/ai-engine";
 import { formatNumber } from "@/lib/textile/formulas";
+import { exportResultPdf } from "@/lib/textile/export-pdf";
+import { Button } from "@/components/ui/button";
 import { useAppStore } from "@/store/use-app-store";
 import type { Advisory } from "@/lib/textile/intelligence";
 import { GlassCard, StatRow, AdvisoryList } from "./primitives";
+import { ExportDialog } from "./export-dialog";
 import type { Translation } from "@/lib/i18n/translations";
 import { cn } from "@/lib/utils";
 
@@ -86,7 +90,9 @@ const DEFAULT_BASELINE = {
 
 export function SimulationView({ t }: Props) {
   const s = t.simulation;
+  const cm = t.common;
   const currency = "৳";
+  const [exportOpen, setExportOpen] = React.useState(false);
 
   // Load baseline from history (most recent cost calc) or defaults
   const history = useAppStore((st) => st.history);
@@ -168,18 +174,78 @@ export function SimulationView({ t }: Props) {
       ? "bg-rose-500/10 text-rose-700 dark:text-rose-300"
       : "bg-muted text-muted-foreground";
 
+  const handleExportPdf = (filename: string) => {
+    const fieldLabelMap: Record<FieldKey, string> = {
+      gsm: s.gsmChange,
+      wastage: s.wastageChange,
+      quantity: s.quantityChange,
+      fabricCost: s.fabricCostChange,
+      margin: s.marginChange,
+      labour: s.labourChange,
+    };
+    exportResultPdf({
+      filename,
+      reportName: filename,
+      title: s.title,
+      subtitle: s.subtitle,
+      inputs: [
+        { label: "Variable changed", value: fieldLabelMap[selectedField] },
+        { label: s.deltaPercent, value: `${deltaPercent > 0 ? "+" : ""}${deltaPercent}%` },
+        { label: "Cost / piece", value: `${currency}${formatNumber(baseline.costPerPiece)}` },
+        { label: "Total cost", value: `${currency}${formatNumber(baseline.totalCost)}` },
+        { label: "Total profit", value: `${currency}${formatNumber(baseline.totalProfit)}` },
+        { label: "Total fabric", value: `${formatNumber(baseline.totalFabric)} kg` },
+        { label: cm.quantity, value: `${formatNumber(baseline.quantity)} pcs` },
+      ],
+      results: [
+        { label: s.costImpact, value: `${currency}${formatNumber(impact.newCost)}` },
+        { label: s.fabricImpact, value: `${formatNumber(impact.newFabric)} kg` },
+        { label: s.profitImpact, value: `${currency}${formatNumber(impact.newProfit)}` },
+        {
+          label: `${s.costImpact} ${s.delta.toLowerCase()}`,
+          value: `${impact.costDelta > 0 ? "+" : ""}${formatNumber(impact.costDelta, 0)}`,
+          unit: currency,
+        },
+        {
+          label: `${s.profitImpact} ${s.delta.toLowerCase()}`,
+          value: `${impact.profitDelta > 0 ? "+" : ""}${formatNumber(impact.profitDelta, 0)}`,
+          unit: currency,
+        },
+      ],
+      formula: s.deltaPercent,
+      advisories: verdictAdvisories.map((a) => ({ title: a.title, message: a.message })),
+    });
+  };
+
   return (
     <div className="w-full space-y-6">
       {/* Header */}
-      <div className="flex items-start gap-3">
-        <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
-          <FlaskConical className="size-6" />
-        </span>
-        <div className="min-w-0">
-          <h2 className="text-2xl font-bold tracking-tight">{s.title}</h2>
-          <p className="text-sm text-muted-foreground">{s.subtitle}</p>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex min-w-0 items-center gap-3">
+          <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+            <FlaskConical className="size-6" />
+          </span>
+          <div className="min-w-0">
+            <h2 className="truncate text-xl font-bold tracking-tight sm:text-2xl">{s.title}</h2>
+            <p className="truncate text-sm text-muted-foreground">{s.subtitle}</p>
+          </div>
         </div>
+        <Button
+          variant="outline"
+          size="sm"
+          className="h-9 shrink-0"
+          onClick={() => setExportOpen(true)}
+        >
+          <FileDown className="size-4" />
+          {cm.exportPdf}
+        </Button>
       </div>
+      <ExportDialog
+        open={exportOpen}
+        onOpenChange={setExportOpen}
+        defaultFilename="simulation-report"
+        onConfirm={handleExportPdf}
+      />
 
       <div className="grid min-w-0 gap-6 grid-cols-1 @[750px]:grid-cols-5">
         {/* LEFT: setup (2/5) */}

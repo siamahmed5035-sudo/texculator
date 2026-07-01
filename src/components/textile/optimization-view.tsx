@@ -22,6 +22,7 @@ import {
   ArrowDown,
   ArrowUp,
   Award,
+  FileDown,
 } from "lucide-react";
 import {
   GARMENT_PRESETS,
@@ -33,6 +34,8 @@ import {
   type OptimizationScenario,
   type RiskLevel,
 } from "@/lib/textile/ai-engine";
+import { exportProfitAnalysis } from "@/lib/textile/export-erp";
+import { Button } from "@/components/ui/button";
 import type { Season } from "@/lib/textile/fabric-db";
 import {
   GlassCard,
@@ -40,6 +43,7 @@ import {
   Field,
   NumberWithSuffix,
 } from "./primitives";
+import { ExportDialog } from "./export-dialog";
 import type { Translation } from "@/lib/i18n/translations";
 import { cn } from "@/lib/utils";
 
@@ -69,7 +73,9 @@ const RISK_STYLES: Record<RiskLevel, string> = {
 
 export function OptimizationView({ t }: Props) {
   const o = t.optimization;
+  const cm = t.common;
   const currency = "৳";
+  const [exportOpen, setExportOpen] = React.useState(false);
 
   // ---- baseline inputs (string state for NumberWithSuffix) ----
   const [garmentType, setGarmentType] = React.useState<GarmentType>("tshirt");
@@ -130,18 +136,65 @@ export function OptimizationView({ t }: Props) {
     }
   };
 
+  const handleExportPdf = (filename: string) => {
+    const margin = parseFloat(profitMargin) || 0;
+    const factor = 1 + margin / 100;
+    const subtotal = factor > 0 ? result.baseCostPerPiece / factor : result.baseCostPerPiece;
+    const totalCostReal = factor > 0 ? result.baseTotalCost / factor : result.baseTotalCost;
+    const totalRevenue = result.baseTotalCost;
+    const totalProfit = totalRevenue - totalCostReal;
+    exportProfitAnalysis({
+      filename,
+      reportName: filename,
+      orderQuantity: parseFloat(quantity) || 0,
+      fobPerPiece: result.baseCostPerPiece,
+      subtotalCostPerPiece: subtotal,
+      totalCost: totalCostReal,
+      totalRevenue,
+      totalProfit,
+      marginPct: margin,
+      profitMarginPercent: margin,
+      wastageCost: 0,
+      scenarios: result.scenarios.map((s) => ({
+        id: s.id,
+        label: s.label,
+        costPerPiece: s.costPerPiece,
+        totalCost: s.totalCost,
+        savingsPercent: s.savingsPercent,
+        riskLevel: s.riskLevel,
+      })),
+    });
+  };
+
   return (
     <div className="w-full space-y-6">
       {/* Header */}
-      <div className="flex items-start gap-3">
-        <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
-          <TrendingDown className="size-6" />
-        </span>
-        <div className="min-w-0">
-          <h2 className="text-2xl font-bold tracking-tight">{o.title}</h2>
-          <p className="text-sm text-muted-foreground">{o.subtitle}</p>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex min-w-0 items-center gap-3">
+          <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+            <TrendingDown className="size-6" />
+          </span>
+          <div className="min-w-0">
+            <h2 className="truncate text-xl font-bold tracking-tight sm:text-2xl">{o.title}</h2>
+            <p className="truncate text-sm text-muted-foreground">{o.subtitle}</p>
+          </div>
         </div>
+        <Button
+          variant="outline"
+          size="sm"
+          className="h-9 shrink-0"
+          onClick={() => setExportOpen(true)}
+        >
+          <FileDown className="size-4" />
+          {cm.exportPdf}
+        </Button>
       </div>
+      <ExportDialog
+        open={exportOpen}
+        onOpenChange={setExportOpen}
+        defaultFilename="profit-analysis"
+        onConfirm={handleExportPdf}
+      />
 
       <div className="grid min-w-0 gap-6 grid-cols-1 @[800px]:grid-cols-5">
         {/* LEFT: baseline setup (2/5) */}

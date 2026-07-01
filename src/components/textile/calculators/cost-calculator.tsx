@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Coins, FileSpreadsheet } from "lucide-react";
+import { Coins, FileSpreadsheet, FileDown } from "lucide-react";
 import {
   calculateCost,
   formatNumber,
@@ -10,8 +10,10 @@ import {
 } from "@/lib/textile/formulas";
 import { checkCostRealism } from "@/lib/textile/intelligence";
 import { exportCostSheet } from "@/lib/textile/export-csv";
+import { exportResultPdf } from "@/lib/textile/export-pdf";
 import { Button } from "@/components/ui/button";
 import { CalculatorShell } from "../calculator-shell";
+import { ExportDialog } from "../export-dialog";
 import {
   PrimaryResult,
   StatRow,
@@ -34,6 +36,7 @@ const CURRENCIES = ["$", "€", "£", "৳", "₹", "¥"];
 export function CostCalculator({ t, onSave }: Props) {
   const c = t.cost;
   const cm = t.common;
+  const [exportOpen, setExportOpen] = React.useState(false);
 
   const [costBasis, setCostBasis] = React.useState<CostBasis>("perKg");
   const [currency, setCurrency] = React.useState("$");
@@ -204,6 +207,45 @@ export function CostCalculator({ t, onSave }: Props) {
     });
   };
 
+  const handleExportPdf = (filename: string) => {
+    exportResultPdf({
+      filename,
+      reportName: filename,
+      title: c.title,
+      subtitle: c.subtitle,
+      inputs: [
+        { label: c.costBasis, value: costBasis === "perKg" ? c.perKg : c.perMeter },
+        { label: cm.currency, value: currency },
+        { label: c.fabricUnitCost, value: `${currency}${fabricUnitCost}/${basisUnit}` },
+        { label: c.consumption, value: `${consumption} ${basisUnit}` },
+        { label: c.consumptionKg, value: `${consumptionKg} kg` },
+        { label: cm.wastage, value: `${wastage}%` },
+        { label: c.labourCost, value: `${currency}${labourCost}` },
+        { label: c.dyeingCost, value: `${currency}${dyeingCost}/kg` },
+        { label: c.transportCost, value: `${currency}${transportCost}` },
+        { label: c.profitMargin, value: `${profitMargin}%` },
+        { label: cm.quantity, value: `${quantity} pcs` },
+      ],
+      results: [
+        { label: c.resultFob, value: `${currency}${formatNumber(result.fobPerPiece)}` },
+        { label: c.resultPerPiece, value: `${currency}${formatNumber(result.subtotalCostPerPiece)}` },
+        { label: c.fabric, value: `${currency}${formatNumber(result.fabricCostPerPiece)}` },
+        { label: c.labour, value: `${currency}${formatNumber(result.labourCostPerPiece)}` },
+        { label: c.dyeing, value: `${currency}${formatNumber(result.dyeingCostPerPiece)}` },
+        { label: c.transport, value: `${currency}${formatNumber(result.transportCostPerPiece)}` },
+        { label: c.subtotal, value: `${currency}${formatNumber(result.subtotalCostPerPiece)}` },
+        { label: c.resultTotal, value: `${currency}${formatNumber(result.totalCost)}` },
+        { label: c.resultRevenue, value: `${currency}${formatNumber(result.totalRevenue)}` },
+        { label: c.resultProfit, value: `${currency}${formatNumber(result.totalProfit)}` },
+        { label: c.resultMargin, value: formatNumber(result.marginPct, 1), unit: "%" },
+        { label: c.resultFabric, value: formatNumber(result.totalFabric), unit: basisUnit },
+        { label: c.wastageCost, value: `${currency}${formatNumber(result.wastageCost)}` },
+      ],
+      formula: c.formulaText,
+      advisories: advisories.map((a) => ({ title: a.title, message: a.message })),
+    });
+  };
+
   return (
     <CalculatorShell
       title={c.title}
@@ -223,10 +265,27 @@ export function CostCalculator({ t, onSave }: Props) {
       saveKey={saveKey}
       advisories={<AdvisoryList advisories={advisories} label={cm.advisories} />}
       extraActions={
-        <Button variant="outline" size="sm" onClick={handleExport} type="button">
-          <FileSpreadsheet className="size-4" />
-          {cm.exportExcel}
-        </Button>
+        <>
+          <Button variant="outline" size="sm" onClick={handleExport} type="button">
+            <FileSpreadsheet className="size-4" />
+            {cm.exportExcel}
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            type="button"
+            onClick={() => setExportOpen(true)}
+          >
+            <FileDown className="size-4" />
+            {cm.exportPdf}
+          </Button>
+          <ExportDialog
+            open={exportOpen}
+            onOpenChange={setExportOpen}
+            defaultFilename="cost-estimate"
+            onConfirm={handleExportPdf}
+          />
+        </>
       }
       result={
         <SafeResultDisplay isValid={calcValid}>
