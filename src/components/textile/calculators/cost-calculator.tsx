@@ -31,7 +31,6 @@ interface Props {
   onSave: (entry: Omit<HistoryEntry, "id" | "createdAt">) => void;
 }
 
-const CURRENCIES = ["$", "€", "£", "৳", "₹", "¥"];
 
 export function CostCalculator({ t, onSave }: Props) {
   const c = t.cost;
@@ -39,7 +38,7 @@ export function CostCalculator({ t, onSave }: Props) {
   const [exportOpen, setExportOpen] = React.useState(false);
 
   const [costBasis, setCostBasis] = React.useState<CostBasis>("perKg");
-  const [currency, setCurrency] = React.useState("$");
+  const currency = "৳";
   const [fabricUnitCost, setFabricUnitCost] = React.useState("450");
   const [consumption, setConsumption] = React.useState("0.25");
   const [consumptionKg, setConsumptionKg] = React.useState("0.25");
@@ -104,7 +103,7 @@ export function CostCalculator({ t, onSave }: Props) {
 
   const reset = () => {
     setCostBasis("perKg");
-    setCurrency("$");
+    // currency is now constant "৳"
     setFabricUnitCost("450");
     setConsumption("0.25");
     setConsumptionKg("0.25");
@@ -142,7 +141,7 @@ export function CostCalculator({ t, onSave }: Props) {
       },
       inputs: {
         [c.costBasis]: costBasis === "perKg" ? c.perKg : c.perMeter,
-        [cm.currency]: currency,
+        [cm.currency]: "৳",
         [c.fabricUnitCost]: `${currency}${fabricUnitCost}/${basisUnit}`,
         [c.consumption]: `${consumption} ${basisUnit}`,
         [c.consumptionKg]: `${consumptionKg} kg`,
@@ -215,7 +214,7 @@ export function CostCalculator({ t, onSave }: Props) {
       subtitle: c.subtitle,
       inputs: [
         { label: c.costBasis, value: costBasis === "perKg" ? c.perKg : c.perMeter },
-        { label: cm.currency, value: currency },
+        { label: cm.currency, value: "৳" },
         { label: c.fabricUnitCost, value: `${currency}${fabricUnitCost}/${basisUnit}` },
         { label: c.consumption, value: `${consumption} ${basisUnit}` },
         { label: c.consumptionKg, value: `${consumptionKg} kg` },
@@ -409,21 +408,6 @@ export function CostCalculator({ t, onSave }: Props) {
               {c.perMeter}
             </button>
           </div>
-        </Field>
-
-        <Field label={cm.currency}>
-          <select
-            aria-label={cm.currency}
-            value={currency}
-            onChange={(e) => setCurrency(e.target.value)}
-            className="h-11 w-full rounded-md border border-input bg-transparent px-3 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            {CURRENCIES.map((cur) => (
-              <option key={cur} value={cur}>
-                {cur}
-              </option>
-            ))}
-          </select>
         </Field>
       </div>
 
