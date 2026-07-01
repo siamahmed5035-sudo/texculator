@@ -23,7 +23,7 @@ export interface FabricEntry {
   typicalGsm: number;
   /** Expected shrinkage % after wash (warp + weft avg) */
   shrinkagePercent: number;
-  /** Cost range in USD per kg */
+  /** Cost range in BDT (৳) per kg — Bangladesh local market */
   costRangePerKg: [number, number];
   typicalCostPerKg: number;
   uses: string[];
@@ -47,8 +47,8 @@ export const FABRIC_DATABASE: FabricEntry[] = [
     gsmRange: [130, 190],
     typicalGsm: 160,
     shrinkagePercent: 5,
-    costRangePerKg: [3.2, 4.8],
-    typicalCostPerKg: 4.0,
+    costRangePerKg: [384, 576],
+    typicalCostPerKg: 480,
     uses: ["T-Shirts", "Undergarments", "Light knitwear"],
     seasonal: ["summer", "all-season"],
     breathability: 5,
@@ -64,8 +64,8 @@ export const FABRIC_DATABASE: FabricEntry[] = [
     gsmRange: [180, 230],
     typicalGsm: 200,
     shrinkagePercent: 5,
-    costRangePerKg: [3.8, 5.5],
-    typicalCostPerKg: 4.6,
+    costRangePerKg: [456, 660],
+    typicalCostPerKg: 552,
     uses: ["Polo Shirts", "Sportswear"],
     seasonal: ["summer", "all-season"],
     breathability: 4,
@@ -81,8 +81,8 @@ export const FABRIC_DATABASE: FabricEntry[] = [
     gsmRange: [280, 350],
     typicalGsm: 320,
     shrinkagePercent: 6,
-    costRangePerKg: [4.2, 6.0],
-    typicalCostPerKg: 5.0,
+    costRangePerKg: [504, 720],
+    typicalCostPerKg: 600,
     uses: ["Hoodies", "Sweatshirts", "Joggers"],
     seasonal: ["winter"],
     breathability: 3,
@@ -98,8 +98,8 @@ export const FABRIC_DATABASE: FabricEntry[] = [
     gsmRange: [100, 140],
     typicalGsm: 120,
     shrinkagePercent: 3,
-    costRangePerKg: [3.0, 4.5],
-    typicalCostPerKg: 3.8,
+    costRangePerKg: [360, 540],
+    typicalCostPerKg: 456,
     uses: ["Shirts", "Dresses", "Lining"],
     seasonal: ["summer", "all-season"],
     breathability: 5,
@@ -115,8 +115,8 @@ export const FABRIC_DATABASE: FabricEntry[] = [
     gsmRange: [200, 280],
     typicalGsm: 240,
     shrinkagePercent: 4,
-    costRangePerKg: [3.5, 5.2],
-    typicalCostPerKg: 4.3,
+    costRangePerKg: [420, 624],
+    typicalCostPerKg: 516,
     uses: ["Pants", "Workwear", "Shorts"],
     seasonal: ["all-season"],
     breathability: 3,
@@ -132,8 +132,8 @@ export const FABRIC_DATABASE: FabricEntry[] = [
     gsmRange: [300, 450],
     typicalGsm: 360,
     shrinkagePercent: 5,
-    costRangePerKg: [4.0, 6.5],
-    typicalCostPerKg: 5.2,
+    costRangePerKg: [480, 780],
+    typicalCostPerKg: 624,
     uses: ["Jeans", "Jackets", "Shorts"],
     seasonal: ["winter", "all-season"],
     breathability: 2,
@@ -151,8 +151,8 @@ export const FABRIC_DATABASE: FabricEntry[] = [
     gsmRange: [180, 280],
     typicalGsm: 220,
     shrinkagePercent: 1,
-    costRangePerKg: [2.8, 4.0],
-    typicalCostPerKg: 3.3,
+    costRangePerKg: [336, 480],
+    typicalCostPerKg: 396,
     uses: ["Activewear", "Linings", "Light jackets"],
     seasonal: ["winter", "all-season"],
     breathability: 3,
@@ -168,8 +168,8 @@ export const FABRIC_DATABASE: FabricEntry[] = [
     gsmRange: [50, 90],
     typicalGsm: 70,
     shrinkagePercent: 0.5,
-    costRangePerKg: [2.2, 3.5],
-    typicalCostPerKg: 2.8,
+    costRangePerKg: [264, 420],
+    typicalCostPerKg: 336,
     uses: ["Linings", "Umbrellas", "Light shells"],
     seasonal: ["all-season"],
     breathability: 2,
@@ -185,8 +185,8 @@ export const FABRIC_DATABASE: FabricEntry[] = [
     gsmRange: [100, 160],
     typicalGsm: 130,
     shrinkagePercent: 1,
-    costRangePerKg: [2.5, 3.8],
-    typicalCostPerKg: 3.0,
+    costRangePerKg: [300, 456],
+    typicalCostPerKg: 360,
     uses: ["Sportswear", "Jerseys", "Lining"],
     seasonal: ["summer"],
     breathability: 5,
@@ -204,8 +204,8 @@ export const FABRIC_DATABASE: FabricEntry[] = [
     gsmRange: [160, 220],
     typicalGsm: 180,
     shrinkagePercent: 3,
-    costRangePerKg: [4.0, 5.8],
-    typicalCostPerKg: 4.8,
+    costRangePerKg: [480, 696],
+    typicalCostPerKg: 576,
     uses: ["Fitted T-Shirts", "Activewear", "Yoga"],
     seasonal: ["all-season"],
     breathability: 4,
@@ -221,8 +221,8 @@ export const FABRIC_DATABASE: FabricEntry[] = [
     gsmRange: [150, 220],
     typicalGsm: 190,
     shrinkagePercent: 0.5,
-    costRangePerKg: [3.2, 4.8],
-    typicalCostPerKg: 3.9,
+    costRangePerKg: [384, 576],
+    typicalCostPerKg: 468,
     uses: ["Sportswear", "Compression", "Swimwear lining"],
     seasonal: ["summer", "all-season"],
     breathability: 4,
@@ -240,8 +240,8 @@ export const FABRIC_DATABASE: FabricEntry[] = [
     gsmRange: [140, 200],
     typicalGsm: 170,
     shrinkagePercent: 3,
-    costRangePerKg: [2.8, 4.0],
-    typicalCostPerKg: 3.3,
+    costRangePerKg: [336, 480],
+    typicalCostPerKg: 396,
     uses: ["T-Shirts", "Uniforms", "Promotional"],
     seasonal: ["all-season"],
     breathability: 4,
@@ -257,8 +257,8 @@ export const FABRIC_DATABASE: FabricEntry[] = [
     gsmRange: [150, 210],
     typicalGsm: 180,
     shrinkagePercent: 4,
-    costRangePerKg: [3.0, 4.5],
-    typicalCostPerKg: 3.7,
+    costRangePerKg: [360, 540],
+    typicalCostPerKg: 444,
     uses: ["T-Shirts", "Casualwear"],
     seasonal: ["all-season"],
     breathability: 4,
@@ -274,8 +274,8 @@ export const FABRIC_DATABASE: FabricEntry[] = [
     gsmRange: [180, 260],
     typicalGsm: 220,
     shrinkagePercent: 2,
-    costRangePerKg: [3.0, 4.2],
-    typicalCostPerKg: 3.5,
+    costRangePerKg: [360, 504],
+    typicalCostPerKg: 420,
     uses: ["Uniforms", "Workwear", "Trousers"],
     seasonal: ["all-season"],
     breathability: 3,
@@ -293,8 +293,8 @@ export const FABRIC_DATABASE: FabricEntry[] = [
     gsmRange: [250, 350],
     typicalGsm: 300,
     shrinkagePercent: 4,
-    costRangePerKg: [8.0, 14.0],
-    typicalCostPerKg: 10.5,
+    costRangePerKg: [960, 1680],
+    typicalCostPerKg: 1260,
     uses: ["Suits", "Blazers", "Trousers"],
     seasonal: ["winter"],
     breathability: 3,
@@ -310,8 +310,8 @@ export const FABRIC_DATABASE: FabricEntry[] = [
     gsmRange: [120, 180],
     typicalGsm: 150,
     shrinkagePercent: 4,
-    costRangePerKg: [6.0, 10.0],
-    typicalCostPerKg: 8.0,
+    costRangePerKg: [720, 1200],
+    typicalCostPerKg: 960,
     uses: ["Summer shirts", "Dresses", "Trousers"],
     seasonal: ["summer"],
     breathability: 5,
@@ -399,13 +399,13 @@ export function recommendFabrics(opts: {
     }
 
     // budget match
-    if (budgetTier === "economy" && fabric.typicalCostPerKg <= 4.0) {
+    if (budgetTier === "economy" && fabric.typicalCostPerKg <= 480) {
       score += 12;
       reasons.push("Economy price point");
-    } else if (budgetTier === "premium" && fabric.typicalCostPerKg >= 5.0) {
+    } else if (budgetTier === "premium" && fabric.typicalCostPerKg >= 600) {
       score += 10;
       reasons.push("Premium quality");
-    } else if (budgetTier === "standard" && fabric.typicalCostPerKg > 3.5 && fabric.typicalCostPerKg < 5.5) {
+    } else if (budgetTier === "standard" && fabric.typicalCostPerKg > 420 && fabric.typicalCostPerKg < 660) {
       score += 8;
       reasons.push("Standard price range");
     }

@@ -728,3 +728,34 @@ Stage Summary:
 - The real currency bug was upstream in ai-engine.ts — 5 literal `$` characters in user-facing recommendation/changes/verdict strings that render THROUGH these views. All 5 fixed to `৳`.
 - SimulationView ImpactCard delta row hardened with overflow-hidden + shrink + truncate pattern matching the project's StatRow convention.
 - `bun run lint` PASS (exit 0, 0 errors).
+
+---
+Task ID: fix-bdt
+Agent: general-purpose
+Task: Convert fabric database from USD to BDT (৳)
+
+Work Log:
+- Read worklog.md to understand prior context (TEXULATOR Bangladesh RMG app, exclusively uses ৳).
+- Inspected src/lib/textile/fabric-db.ts (430 lines, 16 fabric entries + recommendFabrics() helper).
+- Inspected src/lib/textile/ai-engine.ts optimizeCost() lines 280-300 to confirm the comparison logic `f.typicalCostPerKg >= base.currentFabricCostPerKg * 0.9` mixes DB values with user input (450 BDT).
+- Confirmed user input default is 450 (BDT) in optimization-view.tsx line 85, production-planner.tsx line 70, simulation-view.tsx line 86, erp-export-view.tsx line 98/177.
+- Grep'd entire src/ for `costPerKg|USD|dollar|$[0-9]` — confirmed no other USD-scale hardcoded fabric costs; only the fabric-db.ts DB was the offender. No test files exist.
+- Edited fabric-db.ts via single MultiEdit (33 atomic edits):
+  * Line 26 comment: `USD per kg` → `BDT (৳) per kg — Bangladesh local market`
+  * All 16 fabrics: costRangePerKg and typicalCostPerKg multiplied by 120 (used replace_all for 4 duplicate-value patterns: [3.2,4.8]→[384,576], [2.8,4.0]→[336,480], [3.0,4.5]→[360,540], typicalCostPerKg 3.3→396, each occurring twice with identical mappings)
+  * recommendFabrics() budget-tier thresholds (lines 402/405/408): economy `<=4.0`→`<=480`, premium `>=5.0`→`>=600`, standard `>3.5 && <5.5`→`>420 && <660`
+- Re-grep'd the file to confirm all 16 costRangePerKg + 16 typicalCostPerKg values match the spec table exactly, and the 3 thresholds are updated.
+- Ran `bun run lint` → exit code 0, 0 errors.
+
+Stage Summary:
+- Converted all 16 fabric DB entries from USD to BDT (×120 exchange rate). Confirmed values:
+  cotton-single-jersey [384,576]/480, cotton-pique [456,660]/552, cotton-fleece [504,720]/600,
+  cotton-poplin [360,540]/456, cotton-twill [420,624]/516, cotton-denim [480,780]/624,
+  polyester-microfleece [336,480]/396, polyester-taffeta [264,420]/336, polyester-mesh [300,456]/360,
+  cotton-lycra-jersey [480,696]/576, poly-lycra-stretch [384,576]/468, tc-blend-jersey [336,480]/396,
+  cvc-blend-jersey [360,540]/444, tc-blend-twill [360,504]/420, wool-flannel [960,1680]/1260,
+  linen-plain [720,1200]/960.
+- Comment updated; recommendFabrics() budget tiers updated to BDT scale.
+- Cost Optimization Engine now compares apples-to-apples in BDT: user input 450 ৳/kg vs DB values (e.g., tc-blend-jersey 396, polyester-taffeta 336, cvc-blend-jersey 444 are all genuinely cheaper). Scenario B will now pick a real cheaper fabric and display a realistic price like "৳396/kg" instead of the absurd "৳3.30/kg".
+- The avgMarket heuristic in ai-engine.ts line 698 now computes ~৳552.75/kg (was ~4.6 USD/kg); the 1.3× anomaly threshold (~৳718.6) still behaves correctly for the ৳450 default (no false warning).
+- No other USD-scale fabric cost references exist anywhere in src/. No test files to update. Lint PASS (exit 0).
