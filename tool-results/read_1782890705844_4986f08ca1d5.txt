@@ -1,0 +1,692 @@
+     1→"use client";
+     2→
+     3→import * as React from "react";
+     4→import { useTheme } from "next-themes";
+     5→import dynamic from "next/dynamic";
+     6→import { motion, AnimatePresence } from "framer-motion";
+     7→import {
+     8→  Scale,
+     9→  Scissors,
+    10→  GitCompareArrows,
+    11→  Weight,
+    12→  Coins,
+    13→  History,
+    14→  LayoutDashboard,
+    15→  Menu,
+    16→  Sun,
+    17→  Moon,
+    18→  Languages,
+    19→  PanelLeftClose,
+    20→  PanelLeftOpen,
+    21→  Contrast,
+    22→  Sparkles,
+    23→  Factory,
+    24→  TrendingDown,
+    25→  FlaskConical,
+    26→  Database,
+    27→  FileDown,
+    28→  Command as CommandIcon,
+    29→} from "lucide-react";
+    30→import { Button } from "@/components/ui/button";
+    31→import { Sheet, SheetContent, SheetTrigger, SheetTitle, SheetDescription } from "@/components/ui/sheet";
+    32→import {
+    33→  DropdownMenu,
+    34→  DropdownMenuContent,
+    35→  DropdownMenuItem,
+    36→  DropdownMenuTrigger,
+    37→} from "@/components/ui/dropdown-menu";
+    38→import { cn } from "@/lib/utils";
+    39→import { useLanguage } from "@/hooks/use-language";
+    40→import { useIsMobile } from "@/hooks/use-mobile";
+    41→import { useAppStore } from "@/store/use-app-store";
+    42→import { useToast } from "@/hooks/use-toast";
+    43→import { LANGUAGES, type Language } from "@/lib/i18n/translations";
+    44→import type { HistoryEntry } from "@/lib/textile/formulas";
+    45→import type { AssistantAction } from "@/components/textile/ai-assistant-panel";
+    46→
+    47→// Direct imports for lightweight views (instant navigation, no skeleton flash)
+    48→import { GsmCalculator } from "@/components/textile/calculators/gsm-calculator";
+    49→import { ConsumptionCalculator } from "@/components/textile/calculators/consumption-calculator";
+    50→import { YarnCountConverter } from "@/components/textile/calculators/yarn-count-converter";
+    51→import { FabricWeightCalculator } from "@/components/textile/calculators/fabric-weight-calculator";
+    52→import { CostCalculator } from "@/components/textile/calculators/cost-calculator";
+    53→import { ComparisonView } from "@/components/textile/comparison-view";
+    54→import { HistoryPanel } from "@/components/textile/history-panel";
+    55→import { ProductionPlanner } from "@/components/textile/production-planner";
+    56→import { FabricDatabaseView } from "@/components/textile/fabric-database-view";
+    57→import { ErpExportView } from "@/components/textile/erp-export-view";
+    58→
+    59→// Lazy-load only the 3 heavy views (recharts + framer-motion)
+    60→const AnalyticsDashboard = dynamic(
+    61→  () => import("@/components/textile/analytics-dashboard").then((m) => m.AnalyticsDashboard),
+    62→  { loading: () => <ViewSkeleton /> }
+    63→);
+    64→const OptimizationView = dynamic(
+    65→  () => import("@/components/textile/optimization-view").then((m) => m.OptimizationView),
+    66→  { loading: () => <ViewSkeleton /> }
+    67→);
+    68→const SimulationView = dynamic(
+    69→  () => import("@/components/textile/simulation-view").then((m) => m.SimulationView),
+    70→  { loading: () => <ViewSkeleton /> }
+    71→);
+    72→
+    73→// AI assistant + command palette (always-available)
+    74→import { AiAssistantPanel } from "@/components/textile/ai-assistant-panel";
+    75→import { CommandPalette } from "@/components/textile/command-palette";
+    76→
+    77→type View =
+    78→  | "overview"
+    79→  | "gsm"
+    80→  | "consumption"
+    81→  | "yarn"
+    82→  | "fabric-weight"
+    83→  | "cost"
+    84→  | "production"
+    85→  | "optimization"
+    86→  | "simulation"
+    87→  | "fabric-db"
+    88→  | "comparison"
+    89→  | "history"
+    90→  | "erp-export";
+    91→
+    92→interface NavItem {
+    93→  id: View;
+    94→  label: string;
+    95→  icon: React.ReactNode;
+    96→}
+    97→
+    98→function ViewSkeleton() {
+    99→  return (
+   100→    <div className="mx-auto w-full max-w-5xl space-y-4">
+   101→      <div className="h-8 w-64 animate-pulse rounded-md bg-muted" />
+   102→      <div className="grid gap-4 lg:grid-cols-5">
+   103→        <div className="h-64 animate-pulse rounded-xl bg-muted lg:col-span-3" />
+   104→        <div className="h-64 animate-pulse rounded-xl bg-muted lg:col-span-2" />
+   105→      </div>
+   106→    </div>
+   107→  );
+   108→}
+   109→
+   110→export default function Home() {
+   111→  const { t, language, setLanguage } = useLanguage();
+   112→  const history = useAppStore((s) => s.history);
+   113→  const addEntry = useAppStore((s) => s.addEntry);
+   114→  const sidebarCollapsed = useAppStore((s) => s.sidebarCollapsed);
+   115→  const toggleSidebar = useAppStore((s) => s.toggleSidebar);
+   116→  const highContrast = useAppStore((s) => s.highContrast);
+   117→  const toggleHighContrast = useAppStore((s) => s.toggleHighContrast);
+   118→  const { theme, setTheme } = useTheme();
+   119→  const { toast } = useToast();
+   120→  const [mounted, setMounted] = React.useState(false);
+   121→  const [view, setView] = React.useState<View>("overview");
+   122→  const [mobileOpen, setMobileOpen] = React.useState(false);
+   123→  const [assistantOpen, setAssistantOpen] = React.useState(false);
+   124→  const [commandOpen, setCommandOpen] = React.useState(false);
+   125→  const isMobile = useIsMobile();
+   126→
+   127→  React.useEffect(() => setMounted(true), []);
+   128→
+   129→  // apply high-contrast class to <html>
+   130→  React.useEffect(() => {
+   131→    const root = document.documentElement;
+   132→    if (highContrast) root.classList.add("hc");
+   133→    else root.classList.remove("hc");
+   134→  }, [highContrast]);
+   135→
+   136→  // Command palette keyboard shortcut (Ctrl+K / Cmd+K)
+   137→  React.useEffect(() => {
+   138→    const handler = (e: KeyboardEvent) => {
+   139→      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+   140→        e.preventDefault();
+   141→        setCommandOpen((o) => !o);
+   142→      }
+   143→    };
+   144→    window.addEventListener("keydown", handler);
+   145→    return () => window.removeEventListener("keydown", handler);
+   146→  }, []);
+   147→
+   148→  // Prefetch heavy views (analytics, optimization, simulation) in background
+   149→  // after initial mount so navigation is instant
+   150→  React.useEffect(() => {
+   151→    const timer = setTimeout(() => {
+   152→      import("@/components/textile/analytics-dashboard");
+   153→      import("@/components/textile/optimization-view");
+   154→      import("@/components/textile/simulation-view");
+   155→    }, 1500);
+   156→    return () => clearTimeout(timer);
+   157→  }, []);
+   158→
+   159→  const handleSave = (entry: Omit<HistoryEntry, "id" | "createdAt">) => {
+   160→    addEntry(entry);
+   161→  };
+   162→
+   163→  const navigate = (v: string) => {
+   164→    setView(v as View);
+   165→    setMobileOpen(false);
+   166→    if (typeof window !== "undefined") {
+   167→      document.getElementById("main-scroll")?.scrollTo({ top: 0, behavior: "smooth" });
+   168→    }
+   169→  };
+   170→
+   171→  // Handle assistant suggested actions
+   172→  const handleAssistantAction = (action: AssistantAction) => {
+   173→    if (!action) return;
+   174→    switch (action.type) {
+   175→      case "navigate":
+   176→        navigate((action.payload?.view as string) ?? "overview");
+   177→        break;
+   178→      case "run-consumption":
+   179→        navigate("consumption");
+   180→        break;
+   181→      case "run-cost":
+   182→        navigate("cost");
+   183→        break;
+   184→      case "run-gsm":
+   185→        navigate("gsm");
+   186→        break;
+   187→      case "show-optimization":
+   188→        navigate("optimization");
+   189→        break;
+   190→      default:
+   191→        toast({ title: "Action", description: action.type });
+   192→    }
+   193→  };
+   194→
+   195→  // Handle command palette actions
+   196→  const handleCommandAction = (action: string) => {
+   197→    setCommandOpen(false);
+   198→    switch (action) {
+   199→      case "assistant":
+   200→        setAssistantOpen((o) => !o);
+   201→        break;
+   202→      case "theme":
+   203→        setTheme(theme === "dark" ? "light" : "dark");
+   204→        break;
+   205→      case "highContrast":
+   206→        toggleHighContrast();
+   207→        break;
+   208→      default:
+   209→        toast({ title: action });
+   210→    }
+   211→  };
+   212→
+   213→  const calcItems: NavItem[] = [
+   214→    { id: "gsm", label: t.nav.gsm, icon: <Scale className="size-4" /> },
+   215→    { id: "consumption", label: t.nav.consumption, icon: <Scissors className="size-4" /> },
+   216→    { id: "yarn", label: t.nav.yarn, icon: <GitCompareArrows className="size-4" /> },
+   217→    { id: "fabric-weight", label: t.nav.fabricWeight, icon: <Weight className="size-4" /> },
+   218→    { id: "cost", label: t.nav.cost, icon: <Coins className="size-4" /> },
+   219→  ];
+   220→  const toolItems: NavItem[] = [
+   221→    { id: "overview", label: t.nav.overview, icon: <LayoutDashboard className="size-4" /> },
+   222→    { id: "production", label: t.nav.production, icon: <Factory className="size-4" /> },
+   223→    { id: "optimization", label: t.nav.optimization, icon: <TrendingDown className="size-4" /> },
+   224→    { id: "simulation", label: t.nav.simulation, icon: <FlaskConical className="size-4" /> },
+   225→    { id: "fabric-db", label: t.nav.fabricDb, icon: <Database className="size-4" /> },
+   226→    { id: "comparison", label: t.nav.comparison, icon: <GitCompareArrows className="size-4" /> },
+   227→    { id: "erp-export", label: t.common.erpExport, icon: <FileDown className="size-4" /> },
+   228→    { id: "history", label: t.nav.history, icon: <History className="size-4" /> },
+   229→  ];
+   230→
+   231→  // Mobile bottom nav — 5 most important for thumb reach
+   232→  const bottomItems: NavItem[] = [
+   233→    { id: "overview", label: t.nav.overview, icon: <LayoutDashboard className="size-5" /> },
+   234→    { id: "gsm", label: t.nav.gsm, icon: <Scale className="size-5" /> },
+   235→    { id: "cost", label: t.nav.cost, icon: <Coins className="size-5" /> },
+   236→    { id: "optimization", label: "Optimize", icon: <TrendingDown className="size-5" /> },
+   237→    { id: "history", label: t.nav.history, icon: <History className="size-5" /> },
+   238→  ];
+   239→
+   240→  return (
+   241→    <div className="flex h-screen flex-col overflow-hidden bg-background">
+   242→      {/* Command palette */}
+   243→      <CommandPalette
+   244→        t={t}
+   245→        open={commandOpen}
+   246→        onOpenChange={setCommandOpen}
+   247→        onNavigate={navigate}
+   248→        onAction={handleCommandAction}
+   249→      />
+   250→
+   251→      {/* Header */}
+   252→      <header className="sticky top-0 z-40 flex h-14 items-center gap-2 border-b bg-background/80 px-3 backdrop-blur no-print sm:px-4">
+   253→        <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
+   254→          <SheetTrigger asChild>
+   255→            <Button variant="ghost" size="icon" className="md:hidden">
+   256→              <Menu className="size-5" />
+   257→              <span className="sr-only">Menu</span>
+   258→            </Button>
+   259→          </SheetTrigger>
+   260→          <SheetContent side="left" className="w-72 p-0" aria-label={t.appName}>
+   261→            <SheetTitle className="sr-only">{t.appName}</SheetTitle>
+   262→            <SheetDescription className="sr-only">{t.appTagline}</SheetDescription>
+   263→            <MobileNav
+   264→              t={t}
+   265→              view={view}
+   266→              onNavigate={navigate}
+   267→              calcItems={calcItems}
+   268→              toolItems={toolItems}
+   269→              historyCount={history.length}
+   270→            />
+   271→          </SheetContent>
+   272→        </Sheet>
+   273→
+   274→        <Button
+   275→          variant="ghost"
+   276→          size="icon"
+   277→          onClick={toggleSidebar}
+   278→          className="hidden md:inline-flex"
+   279→          aria-label={sidebarCollapsed ? t.common.expandSidebar : t.common.collapseSidebar}
+   280→        >
+   281→          {sidebarCollapsed ? <PanelLeftOpen className="size-5" /> : <PanelLeftClose className="size-5" />}
+   282→        </Button>
+   283→
+   284→        <div className="flex items-center gap-2 md:hidden">
+   285→          <div className="flex size-7 items-center justify-center rounded-md overflow-hidden">
+   286→            <FactoryMark className="size-7" />
+   287→          </div>
+   288→          <span className="text-sm font-bold">{t.appName}</span>
+   289→        </div>
+   290→
+   291→        <div className="hidden md:block">
+   292→          <h1 className="text-sm font-semibold text-muted-foreground">
+   293→            {view === "overview" ? t.nav.overview : t.nav[view as Exclude<View, "overview">] ?? t.common.erpExport}
+   294→          </h1>
+   295→        </div>
+   296→
+   297→        <div className="ml-auto flex items-center gap-1">
+   298→          {/* Command palette — hidden on mobile (Ctrl+K is desktop only) */}
+   299→          <Button
+   300→            variant="ghost"
+   301→            size="sm"
+   302→            onClick={() => setCommandOpen(true)}
+   303→            className="hidden gap-1.5 sm:inline-flex"
+   304→            aria-label={t.common.commandPalette}
+   305→          >
+   306→            <CommandIcon className="size-4" />
+   307→            <span className="hidden lg:inline text-xs text-muted-foreground">⌘K</span>
+   308→          </Button>
+   309→
+   310→          {/* AI Assistant toggle */}
+   311→          <Button
+   312→            variant="ghost"
+   313→            size="icon"
+   314→            onClick={() => setAssistantOpen((o) => !o)}
+   315→            aria-label={t.common.openAssistant}
+   316→            className={cn(assistantOpen && "text-primary bg-primary/10")}
+   317→          >
+   318→            <Sparkles className="size-5" />
+   319→          </Button>
+   320→
+   321→          {/* High Contrast — hidden on mobile to save header space */}
+   322→          <Button
+   323→            variant="ghost"
+   324→            size="icon"
+   325→            onClick={toggleHighContrast}
+   326→            aria-label={t.common.highContrast}
+   327→            className={cn("hidden sm:inline-flex", highContrast && "text-primary")}
+   328→          >
+   329→            <Contrast className="size-5" />
+   330→          </Button>
+   331→
+   332→          {/* Language — visible on all screens (icon-only on mobile) */}
+   333→          <DropdownMenu>
+   334→            <DropdownMenuTrigger asChild>
+   335→              <Button variant="ghost" size="icon" className="shrink-0" aria-label={t.common.language}>
+   336→                <Languages className="size-5" />
+   337→              </Button>
+   338→            </DropdownMenuTrigger>
+   339→            <DropdownMenuContent align="end">
+   340→              {LANGUAGES.map((l) => (
+   341→                <DropdownMenuItem
+   342→                  key={l.value}
+   343→                  onClick={() => {
+   344→                    setLanguage(l.value as Language);
+   345→                    toast({ title: l.nativeLabel });
+   346→                  }}
+   347→                  className={cn(language === l.value && "bg-accent")}
+   348→                >
+   349→                  <span className="font-medium">{l.nativeLabel}</span>
+   350→                  <span className="ml-auto text-xs text-muted-foreground">{l.label}</span>
+   351→                </DropdownMenuItem>
+   352→              ))}
+   353→            </DropdownMenuContent>
+   354→          </DropdownMenu>
+   355→
+   356→          <Button
+   357→            variant="ghost"
+   358→            size="icon"
+   359→            onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+   360→            aria-label={t.common.theme}
+   361→          >
+   362→            {mounted && theme === "dark" ? <Sun className="size-5" /> : <Moon className="size-5" />}
+   363→          </Button>
+   364→        </div>
+   365→      </header>
+   366→
+   367→      {/* Body: sidebar | main | assistant panel */}
+   368→      <div className="flex flex-1 min-h-0 overflow-hidden">
+   369→        <DesktopSidebar
+   370→          t={t}
+   371→          view={view}
+   372→          onNavigate={navigate}
+   373→          calcItems={calcItems}
+   374→          toolItems={toolItems}
+   375→          collapsed={sidebarCollapsed}
+   376→          historyCount={history.length}
+   377→        />
+   378→
+   379→        {/* Main content (resizes when assistant open) */}
+   380→        <main
+   381→          id="main-scroll"
+   382→          className="min-h-0 min-w-0 flex-1 overflow-y-auto scroll-engineering pb-24 md:pb-0 transition-[margin] duration-200"
+   383→        >
+   384→          <div className="@container mx-auto w-full max-w-6xl p-4 sm:p-6 lg:p-8">
+   385→            <AnimatePresence mode="wait">
+   386→              <motion.div
+   387→                key={view}
+   388→                initial={{ opacity: 0, y: 6 }}
+   389→                animate={{ opacity: 1, y: 0 }}
+   390→                exit={{ opacity: 0, y: -6 }}
+   391→                transition={{ duration: 0.2 }}
+   392→              >
+   393→                {view === "overview" && (
+   394→                  <AnalyticsDashboard t={t} onNavigate={navigate} />
+   395→                )}
+   396→                {view === "gsm" && <GsmCalculator t={t} onSave={handleSave} />}
+   397→                {view === "consumption" && <ConsumptionCalculator t={t} onSave={handleSave} />}
+   398→                {view === "yarn" && <YarnCountConverter t={t} onSave={handleSave} />}
+   399→                {view === "fabric-weight" && <FabricWeightCalculator t={t} onSave={handleSave} />}
+   400→                {view === "cost" && <CostCalculator t={t} onSave={handleSave} />}
+   401→                {view === "production" && <ProductionPlanner t={t} />}
+   402→                {view === "optimization" && <OptimizationView t={t} />}
+   403→                {view === "simulation" && <SimulationView t={t} />}
+   404→                {view === "fabric-db" && <FabricDatabaseView t={t} />}
+   405→                {view === "comparison" && <ComparisonView t={t} />}
+   406→                {view === "history" && <HistoryPanel t={t} />}
+   407→                {view === "erp-export" && <ErpExportView t={t} />}
+   408→              </motion.div>
+   409→            </AnimatePresence>
+   410→          </div>
+   411→        </main>
+   412→
+   413→        {/* AI Assistant side panel (desktop) */}
+   414→        <AnimatePresence>
+   415→          {assistantOpen && (
+   416→            <motion.aside
+   417→              initial={{ width: 0, opacity: 0 }}
+   418→              animate={{ width: 384, opacity: 1 }}
+   419→              exit={{ width: 0, opacity: 0 }}
+   420→              transition={{ duration: 0.25, ease: "easeOut" }}
+   421→              className="hidden md:block shrink-0 border-l bg-sidebar/60 backdrop-blur overflow-hidden no-print"
+   422→            >
+   423→              <div className="relative h-full w-[384px] min-w-0">
+   424→                <AiAssistantPanel
+   425→                  t={t}
+   426→                  onNavigate={navigate}
+   427→                  onAction={handleAssistantAction}
+   428→                  onClose={() => setAssistantOpen(false)}
+   429→                  className="h-full"
+   430→                />
+   431→              </div>
+   432→            </motion.aside>
+   433→          )}
+   434→        </AnimatePresence>
+   435→      </div>
+   436→
+   437→      {/* AI Assistant mobile sheet — only opens on mobile to avoid overlay blocking desktop */}
+   438→      <Sheet open={assistantOpen && isMobile} onOpenChange={setAssistantOpen}>
+   439→        <SheetContent side="bottom" showCloseButton={false} className="h-[80vh] p-0 md:hidden" aria-label={t.assistant.title}>
+   440→          <SheetTitle className="sr-only">{t.assistant.title}</SheetTitle>
+   441→          <SheetDescription className="sr-only">{t.assistant.subtitle}</SheetDescription>
+   442→          <AiAssistantPanel t={t} onNavigate={navigate} onAction={handleAssistantAction} onClose={() => setAssistantOpen(false)} className="h-full" />
+   443→        </SheetContent>
+   444→      </Sheet>
+   445→
+   446→      {/* Sticky footer (desktop only) */}
+   447→      <footer className="mt-auto hidden border-t bg-background py-3 md:block no-print">
+   448→        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-2 px-4 text-xs text-muted-foreground sm:flex-row sm:px-6 lg:px-8">
+   449→          <p className="flex items-center gap-1.5">
+   450→            <FactoryMark className="size-3.5" />
+   451→            <span className="font-medium text-foreground">{t.appName}</span>
+   452→            <span>· AI-Powered Textile Manufacturing OS · ISO 3801 · ASTM D1059</span>
+   453→          </p>
+   454→          <p>Press ⌘K for commands · Real-time · Offline-ready</p>
+   455→        </div>
+   456→      </footer>
+   457→
+   458→      {/* Mobile bottom navigation */}
+   459→      <BottomNav items={bottomItems} view={view} onNavigate={(v) => navigate(v)} />
+   460→    </div>
+   461→  );
+   462→}
+   463→
+   464→/* ------------------------------------------------------------------ */
+   465→/* Desktop sidebar — collapsible with animated active pill             */
+   466→/* ------------------------------------------------------------------ */
+   467→function DesktopSidebar({
+   468→  t,
+   469→  view,
+   470→  onNavigate,
+   471→  calcItems,
+   472→  toolItems,
+   473→  collapsed,
+   474→  historyCount,
+   475→}: {
+   476→  t: ReturnType<typeof useLanguage>["t"];
+   477→  view: View;
+   478→  onNavigate: (v: string) => void;
+   479→  calcItems: NavItem[];
+   480→  toolItems: NavItem[];
+   481→  collapsed: boolean;
+   482→  historyCount: number;
+   483→}) {
+   484→  return (
+   485→    <aside
+   486→      className={cn(
+   487→        "hidden shrink-0 border-r bg-sidebar md:flex md:flex-col transition-[width] duration-200 no-print",
+   488→        collapsed ? "w-[68px]" : "w-64"
+   489→      )}
+   490→    >
+   491→      <div className="flex h-14 items-center gap-2 border-b px-3">
+   492→        <div className="flex size-8 shrink-0 items-center justify-center rounded-lg overflow-hidden">
+   493→          <FactoryMark className="size-8" />
+   494→        </div>
+   495→        {!collapsed && (
+   496→          <div className="min-w-0">
+   497→            <p className="truncate text-sm font-bold leading-tight">{t.appName}</p>
+   498→            <p className="truncate text-[11px] text-muted-foreground">{t.appTagline}</p>
+   499→          </div>
+   500→        )}
+   501→      </div>
+   502→
+   503→      <nav className="flex-1 overflow-y-auto p-2 scroll-engineering">
+   504→        <NavGroup label={t.groups.calculators} items={calcItems} view={view} onNavigate={onNavigate} collapsed={collapsed} historyCount={historyCount} />
+   505→        <NavGroup label={t.groups.tools} items={toolItems} view={view} onNavigate={onNavigate} collapsed={collapsed} historyCount={historyCount} />
+   506→      </nav>
+   507→
+   508→      <div className="border-t p-3">
+   509→        {!collapsed ? (
+   510→          <>
+   511→            <p className="text-[11px] font-medium text-foreground">TEXULATOR v3.0</p>
+   512→            <p className="text-[10px] text-muted-foreground">AI Textile Intelligence OS</p>
+   513→          </>
+   514→        ) : (
+   515→          <div className="flex justify-center">
+   516→            <FactoryMark className="size-4" />
+   517→          </div>
+   518→        )}
+   519→      </div>
+   520→    </aside>
+   521→  );
+   522→}
+   523→
+   524→function NavGroup({
+   525→  label,
+   526→  items,
+   527→  view,
+   528→  onNavigate,
+   529→  collapsed,
+   530→  historyCount,
+   531→}: {
+   532→  label: string;
+   533→  items: NavItem[];
+   534→  view: View;
+   535→  onNavigate: (v: string) => void;
+   536→  collapsed: boolean;
+   537→  historyCount: number;
+   538→}) {
+   539→  return (
+   540→    <div className="space-y-1">
+   541→      {!collapsed && (
+   542→        <p className="px-3 pb-1 pt-3 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+   543→          {label}
+   544→        </p>
+   545→      )}
+   546→      {items.map((item) => {
+   547→        const active = view === item.id;
+   548→        return (
+   549→          <button
+   550→            key={item.id}
+   551→            type="button"
+   552→            onClick={() => onNavigate(item.id)}
+   553→            aria-label={item.label}
+   554→            aria-current={active ? "page" : undefined}
+   555→            className={cn(
+   556→              "group relative flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors",
+   557→              collapsed && "justify-center px-0",
+   558→              active
+   559→                ? "text-primary-foreground"
+   560→                : "text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+   561→            )}
+   562→          >
+   563→            {active && (
+   564→              <motion.span
+   565→                layoutId="sidebar-active"
+   566→                className="absolute inset-0 rounded-md bg-primary shadow-sm"
+   567→                transition={{ type: "spring", stiffness: 400, damping: 32 }}
+   568→              />
+   569→            )}
+   570→            <span className="relative z-10 shrink-0">{item.icon}</span>
+   571→            {!collapsed && <span className="relative z-10 min-w-0 truncate">{item.label}</span>}
+   572→            {!collapsed && item.id === "history" && historyCount > 0 && (
+   573→              <span
+   574→                className={cn(
+   575→                  "relative z-10 ml-auto shrink-0 rounded-full px-1.5 py-0.5 text-[11px] font-semibold tabular-nums",
+   576→                  active ? "bg-primary-foreground/20 text-primary-foreground" : "bg-primary/15 text-primary"
+   577→                )}
+   578→              >
+   579→                {historyCount}
+   580→              </span>
+   581→            )}
+   582→            {collapsed && item.id === "history" && historyCount > 0 && (
+   583→              <span className="absolute right-1.5 top-1.5 z-10 size-2 rounded-full bg-primary" />
+   584→            )}
+   585→          </button>
+   586→        );
+   587→      })}
+   588→    </div>
+   589→  );
+   590→}
+   591→
+   592→/* ------------------------------------------------------------------ */
+   593→/* Mobile nav (inside Sheet)                                           */
+   594→/* ------------------------------------------------------------------ */
+   595→function MobileNav({
+   596→  t,
+   597→  view,
+   598→  onNavigate,
+   599→  calcItems,
+   600→  toolItems,
+   601→  historyCount,
+   602→}: {
+   603→  t: ReturnType<typeof useLanguage>["t"];
+   604→  view: View;
+   605→  onNavigate: (v: string) => void;
+   606→  calcItems: NavItem[];
+   607→  toolItems: NavItem[];
+   608→  historyCount: number;
+   609→}) {
+   610→  return (
+   611→    <div className="flex h-full flex-col">
+   612→      <div className="flex h-14 items-center gap-2 border-b px-4">
+   613→        <div className="flex size-8 items-center justify-center rounded-lg overflow-hidden">
+   614→          <FactoryMark className="size-8" />
+   615→        </div>
+   616→        <div className="min-w-0">
+   617→          <p className="truncate text-sm font-bold">{t.appName}</p>
+   618→          <p className="truncate text-[11px] text-muted-foreground">{t.appTagline}</p>
+   619→        </div>
+   620→      </div>
+   621→      <nav className="flex-1 overflow-y-auto p-2 scroll-engineering">
+   622→        <NavGroup label={t.groups.calculators} items={calcItems} view={view} onNavigate={onNavigate} collapsed={false} historyCount={historyCount} />
+   623→        <NavGroup label={t.groups.tools} items={toolItems} view={view} onNavigate={onNavigate} collapsed={false} historyCount={historyCount} />
+   624→      </nav>
+   625→    </div>
+   626→  );
+   627→}
+   628→
+   629→/* ------------------------------------------------------------------ */
+   630→/* Bottom nav (mobile)                                                 */
+   631→/* ------------------------------------------------------------------ */
+   632→function BottomNav({
+   633→  items,
+   634→  view,
+   635→  onNavigate,
+   636→}: {
+   637→  items: NavItem[];
+   638→  view: View;
+   639→  onNavigate: (v: string) => void;
+   640→}) {
+   641→  return (
+   642→    <nav className="fixed inset-x-0 bottom-0 z-40 border-t bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80 md:hidden no-print">
+   643→      <div className="mx-auto flex max-w-md items-stretch justify-around px-1 pb-[env(safe-area-inset-bottom)]">
+   644→        {items.map((item) => {
+   645→          const active = view === item.id;
+   646→          return (
+   647→            <button
+   648→              key={item.id}
+   649→              type="button"
+   650→              onClick={() => onNavigate(item.id)}
+   651→              aria-label={item.label}
+   652→              aria-current={active ? "page" : undefined}
+   653→              className={cn(
+   654→                "relative flex flex-1 flex-col items-center gap-0.5 py-2 text-[10px] font-medium transition-colors",
+   655→                active ? "text-primary" : "text-muted-foreground"
+   656→              )}
+   657→            >
+   658→              {active && (
+   659→                <motion.span
+   660→                  layoutId="bottomnav-active"
+   661→                  className="absolute -top-px h-0.5 w-8 rounded-full bg-primary"
+   662→                  transition={{ type: "spring", stiffness: 400, damping: 32 }}
+   663→                />
+   664→              )}
+   665→              <span className="relative">{item.icon}</span>
+   666→              <span className="truncate">{item.label.split(" ")[0]}</span>
+   667→            </button>
+   668→          );
+   669→        })}
+   670→      </div>
+   671→    </nav>
+   672→  );
+   673→}
+   674→
+   675→/* Local factory mark icon */
+   676→/* TEXULATOR logo — uses brand image, SVG fallback */
+   677→function FactoryMark({ className }: { className?: string }) {
+   678→  return (
+   679→    <img
+   680→      src="/logo.png"
+   681→      alt=""
+   682→      className={className}
+   683→      aria-hidden
+   684→      onError={(e) => {
+   685→        const target = e.currentTarget;
+   686→        target.onerror = null;
+   687→        target.outerHTML = '<svg viewBox="0 0 512 512" class="' + (target.className || '') + '" aria-hidden="true"><rect width="512" height="512" fill="#FFFFFF"/><path d="M 140 140 Q 256 200 372 140 L 372 200 Q 256 260 140 200 Z" fill="#2563EB" rx="30"/><path d="M 372 140 Q 312 256 372 372 L 312 372 Q 252 256 312 140 Z" fill="#0891B2" rx="30"/><path d="M 372 372 Q 256 312 140 372 L 140 312 Q 256 252 372 312 Z" fill="#3B82F6" rx="30"/><path d="M 140 372 Q 200 256 140 140 L 200 140 Q 260 256 200 372 Z" fill="#06B6D4" rx="30"/><circle cx="256" cy="256" r="20" fill="#1E40AF" opacity="0.4"/></svg>';
+   688→      }}
+   689→    />
+   690→  );
+   691→}
+   692→

@@ -26,6 +26,7 @@ import {
   Database,
   FileDown,
   Command as CommandIcon,
+  Bot,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger, SheetTitle, SheetDescription } from "@/components/ui/sheet";
@@ -73,6 +74,8 @@ const SimulationView = dynamic(
 // AI assistant + command palette (always-available)
 import { AiAssistantPanel } from "@/components/textile/ai-assistant-panel";
 import { CommandPalette } from "@/components/textile/command-palette";
+import { SettingsDialog } from "@/components/textile/settings-dialog";
+import type { LlmSettings } from "@/lib/textile/llm-providers";
 
 type View =
   | "overview"
@@ -115,6 +118,8 @@ export default function Home() {
   const toggleSidebar = useAppStore((s) => s.toggleSidebar);
   const highContrast = useAppStore((s) => s.highContrast);
   const toggleHighContrast = useAppStore((s) => s.toggleHighContrast);
+  const llmSettings = useAppStore((s) => s.llmSettings);
+  const setLlmSettings = useAppStore((s) => s.setLlmSettings);
   const { theme, setTheme } = useTheme();
   const { toast } = useToast();
   const [mounted, setMounted] = React.useState(false);
@@ -122,6 +127,7 @@ export default function Home() {
   const [mobileOpen, setMobileOpen] = React.useState(false);
   const [assistantOpen, setAssistantOpen] = React.useState(false);
   const [commandOpen, setCommandOpen] = React.useState(false);
+  const [settingsOpen, setSettingsOpen] = React.useState(false);
   const isMobile = useIsMobile();
 
   React.useEffect(() => setMounted(true), []);
@@ -158,6 +164,14 @@ export default function Home() {
 
   const handleSave = (entry: Omit<HistoryEntry, "id" | "createdAt">) => {
     addEntry(entry);
+  };
+
+  const handleSaveLlm = (s: LlmSettings) => {
+    setLlmSettings(s);
+    toast({
+      title: "AI settings saved",
+      description: "Your AI assistant is ready to use.",
+    });
   };
 
   const navigate = (v: string) => {
@@ -248,6 +262,14 @@ export default function Home() {
         onAction={handleCommandAction}
       />
 
+      {/* AI Settings dialog */}
+      <SettingsDialog
+        open={settingsOpen}
+        onOpenChange={setSettingsOpen}
+        initial={llmSettings}
+        onSave={handleSaveLlm}
+      />
+
       {/* Header */}
       <header className="sticky top-0 z-40 flex h-14 items-center gap-2 border-b bg-background/80 px-3 backdrop-blur no-print sm:px-4">
         <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
@@ -267,6 +289,10 @@ export default function Home() {
               calcItems={calcItems}
               toolItems={toolItems}
               historyCount={history.length}
+              onOpenSettings={() => {
+                setMobileOpen(false);
+                setSettingsOpen(true);
+              }}
             />
           </SheetContent>
         </Sheet>
@@ -374,6 +400,7 @@ export default function Home() {
           toolItems={toolItems}
           collapsed={sidebarCollapsed}
           historyCount={history.length}
+          onOpenSettings={() => setSettingsOpen(true)}
         />
 
         {/* Main content (resizes when assistant open) */}
@@ -472,6 +499,7 @@ function DesktopSidebar({
   toolItems,
   collapsed,
   historyCount,
+  onOpenSettings,
 }: {
   t: ReturnType<typeof useLanguage>["t"];
   view: View;
@@ -480,6 +508,7 @@ function DesktopSidebar({
   toolItems: NavItem[];
   collapsed: boolean;
   historyCount: number;
+  onOpenSettings: () => void;
 }) {
   return (
     <aside
@@ -504,6 +533,24 @@ function DesktopSidebar({
         <NavGroup label={t.groups.calculators} items={calcItems} view={view} onNavigate={onNavigate} collapsed={collapsed} historyCount={historyCount} />
         <NavGroup label={t.groups.tools} items={toolItems} view={view} onNavigate={onNavigate} collapsed={collapsed} historyCount={historyCount} />
       </nav>
+
+      {/* AI Settings button */}
+      <div className="border-t p-2">
+        <button
+          type="button"
+          onClick={onOpenSettings}
+          aria-label="AI Settings"
+          className={cn(
+            "group relative flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
+            collapsed && "justify-center px-0"
+          )}
+        >
+          <span className="shrink-0 text-primary">
+            <Bot className="size-4" />
+          </span>
+          {!collapsed && <span className="min-w-0 truncate">AI Settings</span>}
+        </button>
+      </div>
 
       <div className="border-t p-3">
         {!collapsed ? (
@@ -599,6 +646,7 @@ function MobileNav({
   calcItems,
   toolItems,
   historyCount,
+  onOpenSettings,
 }: {
   t: ReturnType<typeof useLanguage>["t"];
   view: View;
@@ -606,6 +654,7 @@ function MobileNav({
   calcItems: NavItem[];
   toolItems: NavItem[];
   historyCount: number;
+  onOpenSettings: () => void;
 }) {
   return (
     <div className="flex h-full flex-col">
@@ -622,6 +671,19 @@ function MobileNav({
         <NavGroup label={t.groups.calculators} items={calcItems} view={view} onNavigate={onNavigate} collapsed={false} historyCount={historyCount} />
         <NavGroup label={t.groups.tools} items={toolItems} view={view} onNavigate={onNavigate} collapsed={false} historyCount={historyCount} />
       </nav>
+      <div className="border-t p-2">
+        <button
+          type="button"
+          onClick={onOpenSettings}
+          aria-label="AI Settings"
+          className="flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+        >
+          <span className="shrink-0 text-primary">
+            <Bot className="size-4" />
+          </span>
+          <span className="min-w-0 truncate">AI Settings</span>
+        </button>
+      </div>
     </div>
   );
 }
