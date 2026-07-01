@@ -57,7 +57,12 @@ export function CostCalculator({ t, onSave }: Props) {
         costBasis,
         fabricUnitCost: parseFloat(fabricUnitCost) || 0,
         consumption: parseFloat(consumption) || 0,
-        consumptionKg: parseFloat(consumptionKg) || 0,
+        // When basis is perKg, consumption IS the kg value — no need for a
+        // separate field. Only use consumptionKg when basis is perMeter.
+        consumptionKg:
+          costBasis === "perKg"
+            ? parseFloat(consumption) || 0
+            : parseFloat(consumptionKg) || 0,
         wastagePercent: parseFloat(wastage) || 0,
         labourCostPerPiece: parseFloat(labourCost) || 0,
         dyeingCostPerKg: parseFloat(dyeingCost) || 0,
@@ -144,7 +149,9 @@ export function CostCalculator({ t, onSave }: Props) {
         [cm.currency]: "৳",
         [c.fabricUnitCost]: `${currency}${fabricUnitCost}/${basisUnit}`,
         [c.consumption]: `${consumption} ${basisUnit}`,
-        [c.consumptionKg]: `${consumptionKg} kg`,
+        ...(costBasis === "perMeter"
+          ? { [c.consumptionKg]: `${consumptionKg} kg` }
+          : {}),
         [cm.wastage]: `${wastage}%`,
         [c.labourCost]: `${currency}${labourCost}`,
         [c.dyeingCost]: `${currency}${dyeingCost}/kg`,
@@ -217,7 +224,9 @@ export function CostCalculator({ t, onSave }: Props) {
         { label: cm.currency, value: "৳" },
         { label: c.fabricUnitCost, value: `${currency}${fabricUnitCost}/${basisUnit}` },
         { label: c.consumption, value: `${consumption} ${basisUnit}` },
-        { label: c.consumptionKg, value: `${consumptionKg} kg` },
+        ...(costBasis === "perMeter"
+          ? [{ label: c.consumptionKg, value: `${consumptionKg} kg` }]
+          : []),
         { label: cm.wastage, value: `${wastage}%` },
         { label: c.labourCost, value: `${currency}${labourCost}` },
         { label: c.dyeingCost, value: `${currency}${dyeingCost}/kg` },
@@ -431,21 +440,22 @@ export function CostCalculator({ t, onSave }: Props) {
           />
         </Field>
 
-        <Field
-          label={c.consumptionKg}
-          hint={
-            costBasis === "perKg"
-              ? "Same as consumption — basis is per kg."
-              : "Per-piece fabric weight in kg — required for dyeing calc."
-          }
-        >
-          <NumberWithSuffix
-            value={consumptionKg}
-            onValueChange={setConsumptionKg}
-            suffix="kg"
-            ariaLabel={c.consumptionKg}
-          />
-        </Field>
+        {/* Only show the separate kg-consumption field when basis is perMeter.
+            When basis is perKg, consumption IS already in kg — showing it
+            twice is redundant and confusing. */}
+        {costBasis === "perMeter" && (
+          <Field
+            label={c.consumptionKg}
+            hint="Per-piece fabric weight in kg — required for dyeing calc."
+          >
+            <NumberWithSuffix
+              value={consumptionKg}
+              onValueChange={setConsumptionKg}
+              suffix="kg"
+              ariaLabel={c.consumptionKg}
+            />
+          </Field>
+        )}
 
         <Field label={cm.wastage}>
           <NumberWithSuffix
