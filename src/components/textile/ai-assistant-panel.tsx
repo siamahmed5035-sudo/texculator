@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Sparkles, Send, Trash2, Bot, X } from "lucide-react";
+import { Sparkles, Send, Trash2, Bot, X, MessageCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
@@ -78,14 +78,15 @@ export function AiAssistantPanel({
   onClose,
   className,
 }: AiAssistantPanelProps) {
-  const [messages, setMessages] = React.useState<ChatMessage[]>(() => [
-    { id: "greeting", role: "assistant", content: t.assistant.greeting },
-  ]);
+  const [messages, setMessages] = React.useState<ChatMessage[]>([]);
   const [input, setInput] = React.useState("");
   const [loading, setLoading] = React.useState(false);
 
   const scrollRef = React.useRef<HTMLDivElement>(null);
   const inputRef = React.useRef<HTMLInputElement>(null);
+
+  // Whether the user has sent any message — controls welcome screen
+  const hasUserMessages = messages.some((m) => m.role === "user");
 
   // Auto-scroll to the latest message
   React.useEffect(() => {
@@ -172,13 +173,11 @@ export function AiAssistantPanel({
   );
 
   const handleClear = React.useCallback(() => {
-    setMessages([
-      { id: "greeting", role: "assistant", content: t.assistant.greeting },
-    ]);
+    setMessages([]);
     setInput("");
     setLoading(false);
     inputRef.current?.focus();
-  }, [t.assistant.greeting]);
+  }, []);
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Enter" && !e.shiftKey) {
@@ -187,7 +186,7 @@ export function AiAssistantPanel({
     }
   };
 
-  const showSuggestions = messages.length <= 1;
+  const prompts = (t.assistant.prompts ?? t.assistant.examples.slice(0, 3));
 
   return (
     <div
@@ -200,10 +199,10 @@ export function AiAssistantPanel({
       <div className="flex shrink-0 items-center justify-between gap-2 border-b px-3 py-2.5 sm:px-4">
         <div className="flex min-w-0 items-center gap-2">
           <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-            <Bot className="size-4" />
+            <Sparkles className="size-4" />
           </span>
           <div className="min-w-0">
-            <p className="break-words text-sm font-semibold leading-tight">
+            <p className="break-words text-sm font-bold leading-tight tracking-tight">
               {t.assistant.title}
             </p>
             <p className="break-words text-[11px] leading-tight text-muted-foreground">
@@ -212,15 +211,17 @@ export function AiAssistantPanel({
           </div>
         </div>
         <div className="flex shrink-0 items-center gap-0.5">
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={handleClear}
-            className="size-8 text-muted-foreground hover:text-foreground"
-            aria-label={t.assistant.clear}
-          >
-            <Trash2 className="size-4" />
-          </Button>
+          {hasUserMessages && (
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={handleClear}
+              className="size-8 text-muted-foreground hover:text-foreground"
+              aria-label={t.assistant.clear}
+            >
+              <Trash2 className="size-4" />
+            </Button>
+          )}
           {onClose && (
             <Button
               variant="ghost"
@@ -235,109 +236,142 @@ export function AiAssistantPanel({
         </div>
       </div>
 
-      {/* Messages */}
+      {/* Body: welcome screen (no user messages) OR chat messages */}
       <div
         ref={scrollRef}
-        className="min-h-0 flex-1 space-y-3 overflow-y-auto scroll-engineering px-3 py-4 sm:px-4"
+        className="min-h-0 flex-1 overflow-y-auto scroll-engineering"
         role="log"
         aria-live="polite"
         aria-label={t.assistant.title}
       >
-        <AnimatePresence initial={false}>
-          {messages.map((m) => {
-            const isUser = m.role === "user";
-            return (
-              <motion.div
-                key={m.id}
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.2, ease: "easeOut" }}
-                className={cn(
-                  "flex w-full min-w-0 items-end gap-2",
-                  isUser ? "justify-end" : "justify-start"
-                )}
-              >
-                {!isUser && (
-                  <span
-                    aria-hidden
-                    className="mb-0.5 flex size-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary"
-                  >
-                    <Sparkles className="size-3.5" />
+        {!hasUserMessages ? (
+          /* ---------------- Welcome screen ---------------- */
+          <div className="flex h-full flex-col px-4 py-5">
+            {/* Welcome chat bubble */}
+            <motion.div
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.25, ease: "easeOut" }}
+              className="mx-auto w-full max-w-[95%]"
+            >
+              <div className="rounded-2xl rounded-bl-sm border border-primary/15 bg-gradient-to-br from-primary/5 to-muted/40 p-4 shadow-sm">
+                <div className="mb-2 flex items-center gap-2">
+                  <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary/15 text-primary">
+                    <Bot className="size-4" />
                   </span>
-                )}
-                <div
-                  className={cn(
-                    "min-w-0 max-w-[85%] px-3 py-2 text-sm shadow-sm",
-                    isUser
-                      ? "rounded-2xl rounded-br-sm bg-primary text-primary-foreground"
-                      : "rounded-2xl rounded-bl-sm bg-muted text-foreground"
-                  )}
-                >
-                  {m.loading ? (
-                    <span className="flex items-center gap-2 text-muted-foreground">
-                      <span className="flex gap-1" aria-hidden>
-                        <span className="size-1.5 animate-bounce rounded-full bg-current [animation-delay:-0.3s]" />
-                        <span className="size-1.5 animate-bounce rounded-full bg-current [animation-delay:-0.15s]" />
-                        <span className="size-1.5 animate-bounce rounded-full bg-current" />
+                  <p className="text-sm font-semibold leading-tight text-foreground">
+                    {t.assistant.welcomeTitle}
+                  </p>
+                </div>
+                <p className="text-[13px] leading-relaxed text-muted-foreground">
+                  {t.assistant.welcomeBody}
+                </p>
+              </div>
+            </motion.div>
+
+            {/* Prompt chips — 3 clickable suggestions */}
+            <div className="mt-4 space-y-2">
+              <p className="flex items-center gap-1.5 px-1 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+                <MessageCircle className="size-3" />
+                {t.assistant.suggestedQuestions}
+              </p>
+              <div className="space-y-1.5">
+                {prompts.map((q, i) => (
+                  <motion.button
+                    key={q}
+                    type="button"
+                    onClick={() => handleSend(q)}
+                    disabled={loading}
+                    initial={{ opacity: 0, x: -6 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    transition={{ duration: 0.2, delay: 0.05 * i }}
+                    className="flex w-full items-center gap-2 rounded-xl border border-border bg-background px-3 py-2 text-left text-[13px] text-foreground transition-colors hover:border-primary/40 hover:bg-primary/5 hover:text-primary disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    <Sparkles className="size-3.5 shrink-0 text-primary/60" />
+                    <span className="min-w-0 break-words leading-snug">{q}</span>
+                  </motion.button>
+                ))}
+              </div>
+            </div>
+          </div>
+        ) : (
+          /* ---------------- Chat messages ---------------- */
+          <div className="space-y-3 px-3 py-4 sm:px-4">
+            <AnimatePresence initial={false}>
+              {messages.map((m) => {
+                const isUser = m.role === "user";
+                return (
+                  <motion.div
+                    key={m.id}
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.2, ease: "easeOut" }}
+                    className={cn(
+                      "flex w-full min-w-0 items-end gap-2",
+                      isUser ? "justify-end" : "justify-start"
+                    )}
+                  >
+                    {!isUser && (
+                      <span
+                        aria-hidden
+                        className="mb-0.5 flex size-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary"
+                      >
+                        <Sparkles className="size-3.5" />
                       </span>
-                      <span className="text-xs">{t.assistant.thinking}</span>
-                    </span>
-                  ) : (
-                    <div className="min-w-0 space-y-1.5">
-                      <p className="whitespace-pre-wrap break-words leading-relaxed">
-                        {m.content}
-                      </p>
-                      {m.source === "local" && (
-                        <Badge
-                          variant="outline"
-                          className="border-amber-500/40 bg-amber-500/5 px-1.5 py-0 text-[10px] font-medium text-amber-700 dark:text-amber-300"
-                        >
-                          {t.assistant.localFallback}
-                        </Badge>
+                    )}
+                    <div
+                      className={cn(
+                        "min-w-0 max-w-[85%] px-3 py-2 text-sm shadow-sm",
+                        isUser
+                          ? "rounded-2xl rounded-br-sm bg-primary text-primary-foreground"
+                          : "rounded-2xl rounded-bl-sm bg-muted text-foreground"
                       )}
-                      {m.action && (
-                        <div>
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => handleActionClick(m.action)}
-                            className="h-8 gap-1.5 border-primary/40 text-primary hover:bg-primary/10 hover:text-primary"
-                          >
-                            <Sparkles className="size-3.5" />
-                            {t.assistant.runAction}
-                          </Button>
+                    >
+                      {m.loading ? (
+                        <span className="flex items-center gap-2 text-muted-foreground">
+                          <span className="flex gap-1" aria-hidden>
+                            <span className="size-1.5 animate-bounce rounded-full bg-current [animation-delay:-0.3s]" />
+                            <span className="size-1.5 animate-bounce rounded-full bg-current [animation-delay:-0.15s]" />
+                            <span className="size-1.5 animate-bounce rounded-full bg-current" />
+                          </span>
+                          <span className="text-xs">{t.assistant.thinking}</span>
+                        </span>
+                      ) : (
+                        <div className="min-w-0 space-y-1.5">
+                          <p className="whitespace-pre-wrap break-words leading-relaxed">
+                            {m.content}
+                          </p>
+                          {m.source === "local" && (
+                            <Badge
+                              variant="outline"
+                              className="border-amber-500/40 bg-amber-500/5 px-1.5 py-0 text-[10px] font-medium text-amber-700 dark:text-amber-300"
+                            >
+                              {t.assistant.localFallback}
+                            </Badge>
+                          )}
+                          {m.action && (
+                            <div>
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => handleActionClick(m.action)}
+                                className="h-8 gap-1.5 border-primary/40 text-primary hover:bg-primary/10 hover:text-primary"
+                              >
+                                <Sparkles className="size-3.5" />
+                                {t.assistant.runAction}
+                              </Button>
+                            </div>
+                          )}
                         </div>
                       )}
                     </div>
-                  )}
-                </div>
-              </motion.div>
-            );
-          })}
-        </AnimatePresence>
-      </div>
-
-      {/* Suggested questions (only when just the greeting is shown) */}
-      {showSuggestions && (
-        <div className="shrink-0 space-y-1.5 border-t px-3 pb-2 pt-3 sm:px-4">
-          <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
-            {t.assistant.suggestedQuestions}
-          </p>
-          <div className="flex flex-wrap gap-1.5">
-            {t.assistant.examples.map((q) => (
-              <button
-                key={q}
-                type="button"
-                onClick={() => handleSend(q)}
-                disabled={loading}
-                className="rounded-full border border-border bg-background px-2.5 py-1 text-left text-xs text-foreground transition-colors hover:border-primary/40 hover:bg-primary/5 hover:text-primary disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                <span className="break-words">{q}</span>
-              </button>
-            ))}
+                  </motion.div>
+                );
+              })}
+            </AnimatePresence>
           </div>
-        </div>
-      )}
+        )}
+      </div>
 
       {/* Input bar */}
       <div className="shrink-0 border-t px-3 py-3 sm:px-4">
