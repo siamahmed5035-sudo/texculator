@@ -93,8 +93,10 @@ export function ErpExportView({ t }: { t: Translation }) {
     const fabricWidth = parseFloat((lastConsumption?.inputs[t.common.fabricWidth] as string) ?? "180");
     const wastage = parseFloat((lastConsumption?.inputs[t.common.wastage] as string) ?? "5");
     const qty = lastCost?.metrics.orderQuantity ?? 5000;
-    const totalFabricKg = (lastConsumption?.metrics.fabricWeightKg ?? 0) * qty;
-    return { gsm, fabricWidth, wastage, qty, totalFabricKg };
+    const perPieceKg = lastConsumption?.metrics.fabricWeightKg ?? lastCost?.metrics.consumptionKg ?? 0;
+    const totalFabricKg = perPieceKg * qty;
+    const fabricCostPerKg = lastCost?.metrics.fabricCostPerKg ?? 450;
+    return { gsm, fabricWidth, wastage, qty, totalFabricKg, fabricCostPerKg };
   };
 
   const reports = [

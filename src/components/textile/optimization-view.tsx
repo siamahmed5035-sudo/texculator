@@ -413,23 +413,13 @@ function ScenarioCard({
       <GlassCard
         hover
         className={cn(
-          "flex h-full flex-col p-5",
+          "flex h-full flex-col overflow-hidden p-5",
           isBest && "ring-2 ring-primary/40"
         )}
       >
-        {/* Header */}
-        <div className="mb-3 flex items-start justify-between gap-2">
-          <div className="min-w-0 flex-1">
-            <p className="break-words text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
-              {scenario.id === "A"
-                ? o.scenarioA
-                : scenario.id === "B"
-                ? o.scenarioB
-                : o.scenarioC}
-            </p>
-            <h4 className="break-words text-sm font-bold leading-tight">{scenario.label}</h4>
-          </div>
-          <div className="flex flex-col items-end gap-1">
+        {/* Header — badges on TOP, label gets FULL WIDTH below (prevents text rotation) */}
+        <div className="mb-3 space-y-2">
+          <div className="flex flex-wrap items-center gap-1.5">
             {isBest && (
               <span className="inline-flex items-center gap-1 rounded-full bg-primary px-2 py-0.5 text-[10px] font-semibold uppercase text-primary-foreground">
                 <CheckCircle2 className="size-3" />
@@ -445,6 +435,16 @@ function ScenarioCard({
               <AlertTriangle className="size-3" />
               {scenario.riskLevel} {o.risk}
             </span>
+          </div>
+          <div className="min-w-0">
+            <p className="break-words text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+              {scenario.id === "A"
+                ? o.scenarioA
+                : scenario.id === "B"
+                ? o.scenarioB
+                : o.scenarioC}
+            </p>
+            <h4 className="break-words text-sm font-bold leading-tight">{scenario.label}</h4>
           </div>
         </div>
 

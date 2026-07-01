@@ -244,3 +244,10 @@ input[type="number"] {
   .no-print { display: none !important; }
   body { background: white !important; }
 }
+
+/* PERMANENT FIX: Prevent text from ever rotating vertically (sideways). */
+*:not(.vertical-text) {
+  writing-mode: horizontal-tb !important;
+  text-orientation: mixed !important;
+  text-wrap: wrap !important;
+}
