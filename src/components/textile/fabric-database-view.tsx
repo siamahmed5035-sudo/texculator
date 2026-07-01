@@ -25,6 +25,8 @@ import { Badge } from "@/components/ui/badge";
 import { GlassCard } from "./primitives";
 import type { Translation } from "@/lib/i18n/translations";
 
+const currency = "৳";
+
 interface Props {
   t: Translation;
 }
@@ -235,7 +237,7 @@ export function FabricDatabaseView({ t }: Props) {
                           </span>
                           <span>
                             <span className="font-medium text-foreground">
-                              ${fab.typicalCostPerKg.toFixed(2)}
+                              {currency}{fab.typicalCostPerKg.toFixed(2)}
                             </span>
                             /kg
                           </span>
@@ -298,14 +300,14 @@ export function FabricDatabaseView({ t }: Props) {
                 <div className="flex items-center justify-between gap-2 border-b border-border/50 py-1.5">
                   <dt className="text-muted-foreground">{f.costRange}</dt>
                   <dd className="font-mono tabular-nums text-foreground">
-                    ${selected.costRangePerKg[0].toFixed(2)}–
+                    {currency}{selected.costRangePerKg[0].toFixed(2)}–
                     {selected.costRangePerKg[1].toFixed(2)}
                   </dd>
                 </div>
                 <div className="flex items-center justify-between gap-2 border-b border-border/50 py-1.5">
                   <dt className="text-muted-foreground">Typical cost</dt>
                   <dd className="font-mono tabular-nums text-foreground">
-                    ${selected.typicalCostPerKg.toFixed(2)}/kg
+                    {currency}{selected.typicalCostPerKg.toFixed(2)}/kg
                   </dd>
                 </div>
                 <div className="flex items-center justify-between gap-2 border-b border-border/50 py-1.5">

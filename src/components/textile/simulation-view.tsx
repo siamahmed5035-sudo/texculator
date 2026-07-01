@@ -510,43 +510,45 @@ function ImpactCard({
         </p>
 
         <div className="mt-3 space-y-2">
-          <div>
+          <div className="min-w-0">
             <p className="text-[10px] uppercase text-muted-foreground">
               {baseLabel}
             </p>
-            <p className="font-mono text-sm font-medium text-foreground">
+            <p className="min-w-0 break-words font-mono text-sm font-medium text-foreground">
               {baseValue}
             </p>
           </div>
-          <div>
+          <div className="min-w-0">
             <p className="text-[10px] uppercase text-muted-foreground">
               {newLabel}
             </p>
-            <p className="font-mono text-lg font-bold text-foreground">
+            <p className="min-w-0 break-words font-mono text-lg font-bold text-foreground">
               {newValue}
             </p>
           </div>
         </div>
 
         <div className="mt-auto pt-3">
-          <div className="flex items-center justify-between border-t border-border/50 pt-2">
-            <span className="text-xs text-muted-foreground">{deltaLabel}</span>
+          <div className="flex items-center justify-between gap-2 overflow-hidden border-t border-border/50 pt-2">
+            <span className="min-w-0 shrink text-xs text-muted-foreground">{deltaLabel}</span>
             <span
               className={cn(
-                "inline-flex items-center gap-1 font-mono text-sm font-bold tabular-nums",
+                "inline-flex min-w-0 shrink items-center gap-1 font-mono text-sm font-bold tabular-nums",
                 colorClass
               )}
             >
               {isPositive ? (
-                <ArrowUp className="size-3.5" />
+                <ArrowUp className="size-3.5 shrink-0" />
               ) : isNegative ? (
-                <ArrowDown className="size-3.5" />
+                <ArrowDown className="size-3.5 shrink-0" />
               ) : null}
-              {delta > 0 ? "+" : ""}
-              {formatNumber(delta, 0)}
-              {deltaPercent !== undefined && deltaPercent !== 0
-                ? ` (${formatNumber(deltaPercent, 1)}%)`
-                : ""}
+              <span className="truncate">
+                {delta > 0 ? "+" : ""}
+                {formatNumber(delta, 0)}
+                {deltaPercent !== undefined && deltaPercent !== 0
+                  ? ` (${formatNumber(deltaPercent, 1)}%)`
+                  : ""}
+              </span>
             </span>
           </div>
         </div>

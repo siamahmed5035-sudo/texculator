@@ -146,6 +146,12 @@ export function FabricWeightCalculator({ t, onSave }: Props) {
         { label: c.resultWeight, value: formatNumber(result.totalWeight), unit: outputUnit },
         { label: `${cm.weight} (g)`, value: formatNumber(result.totalGrams), unit: "g" },
         { label: cm.area, value: formatNumber(result.areaM2), unit: "m²" },
+        ...(result.layers > 1
+          ? [
+              { label: cm.layers, value: formatNumber(result.layers), unit: "" },
+              { label: cm.weighedArea, value: formatNumber(result.totalAreaM2), unit: "m²" },
+            ]
+          : []),
         { label: cm.length, value: formatNumber(result.lengthM), unit: "m" },
         { label: cm.width, value: formatNumber(result.widthM), unit: "m" },
       ],
@@ -163,6 +169,12 @@ export function FabricWeightCalculator({ t, onSave }: Props) {
         [c.resultWeight]: `${formatNumber(result.totalWeight)} ${outputUnit}`,
         [cm.weight]: `${formatNumber(result.totalGrams)} g`,
         [cm.area]: `${formatNumber(result.areaM2)} m²`,
+        ...(result.layers > 1
+          ? {
+              [cm.layers]: formatNumber(result.layers),
+              [cm.weighedArea]: `${formatNumber(result.totalAreaM2)} m²`,
+            }
+          : {}),
         [cm.length]: `${formatNumber(result.lengthM)} m`,
         [cm.width]: `${formatNumber(result.widthM)} m`,
       },
@@ -257,6 +269,19 @@ export function FabricWeightCalculator({ t, onSave }: Props) {
               value={formatNumber(result.areaM2)}
               unit="m²"
             />
+            {result.layers > 1 && (
+              <>
+                <StatRow
+                  label={cm.layers}
+                  value={formatNumber(result.layers)}
+                />
+                <StatRow
+                  label={cm.weighedArea}
+                  value={formatNumber(result.totalAreaM2)}
+                  unit="m²"
+                />
+              </>
+            )}
             <StatRow
               label={cm.length}
               value={formatNumber(result.lengthM)}

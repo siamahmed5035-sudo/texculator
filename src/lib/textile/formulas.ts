@@ -100,13 +100,19 @@ export function formatNumber(value: number, decimals = 2): string {
  *  GSM (ISO 3801) = Fabric Weight (g) / Fabric Area (m²)
  *
  *  Fabric shape:
- *   - Rectangular (open width): area = length × width
- *   - Tubular (flat-folded): the user enters the FLAT width (folded).
- *     The fabric is a tube whose circumference = 2 × flat width, but for
- *     GSM the weighing includes the full tube, so the effective surface
- *     area weighed = length × flat width (you weigh one layer's worth of
- *     area but it's a double layer → GSM is computed on the flat width).
- *     Industry convention: GSM = weight / (length × flatWidth).
+ *   - Rectangular (open width): the sample is a single flat layer, so the
+ *     weighed surface area = length × width. GSM = weight / (length × width).
+ *   - Tubular (flat-folded): the user enters the FLAT width (folded width).
+ *     A tubular sample is physically a tube — when you cut a piece and weigh
+ *     it, you are weighing TWO layers of fabric (front + back of the tube).
+ *     The true fabric surface area being weighed is therefore
+ *     length × (2 × flatWidth). To obtain the correct GSM (mass per unit
+ *     area of the actual fabric), divide the weighed mass by the doubled
+ *     area:
+ *         GSM = weight / (length × 2 × flatWidth)
+ *     This is the standard RMG / textile-mill convention for tubular knits
+ *     (e.g. single-jersey body fabric). Using only the flat area would
+ *     double-count the GSM — a common regression.
  */
 export type FabricShape = "rectangular" | "tubular";
 
@@ -122,7 +128,12 @@ export interface GsmInput {
 
 export interface GsmResult {
   gsm: number;
+  /** Flat (single-layer) area = length × width. Kept for display. */
   areaM2: number;
+  /** Actual weighed surface area = areaM2 × layers (2 for tubular). */
+  totalAreaM2: number;
+  /** Layer count: 1 for rectangular (open width), 2 for tubular. */
+  layers: number;
   weightGrams: number;
   lengthM: number;
   widthM: number;
@@ -133,16 +144,39 @@ export function calculateGsm(input: GsmInput): GsmResult {
   const weightGrams = toGrams(input.weight, input.weightUnit);
   const lengthM = toMeters(input.length, input.lengthUnit);
   const widthM = toMeters(input.width, input.widthUnit);
-  // Area is identical for both shapes by industry convention (flat width used),
-  // but the shape affects the diagram + advisory notes downstream.
+  // Flat (single-layer) area — the user-facing "fabric area" of the sample.
   const areaM2 = lengthM * widthM;
-  const gsm = areaM2 > 0 ? weightGrams / areaM2 : 0;
-  return { gsm, areaM2, weightGrams, lengthM, widthM, shape: input.shape };
+  // Tubular samples are weighed as 2 layers (front + back of the tube), so
+  // the true surface area being weighed is twice the flat area.
+  const layers = input.shape === "tubular" ? 2 : 1;
+  const totalAreaM2 = areaM2 * layers;
+  const gsm = totalAreaM2 > 0 ? weightGrams / totalAreaM2 : 0;
+  return {
+    gsm,
+    areaM2,
+    totalAreaM2,
+    layers,
+    weightGrams,
+    lengthM,
+    widthM,
+    shape: input.shape,
+  };
 }
 
 /* ------------------------------------------------------------------ */
 /* 2. Fabric Weight Calculator                                         */
 /* ------------------------------------------------------------------ */
+/**
+ *  Inverse of the GSM calculator: given a known GSM and sample dimensions,
+ *  compute the total fabric weight.
+ *
+ *    Rectangular: totalGrams = gsm × length × width
+ *    Tubular:     totalGrams = gsm × length × (2 × flatWidth)
+ *
+ *  The GSM already represents mass per unit area of the actual fabric, so a
+ *  tubular piece has 2 layers of that fabric and therefore twice the flat
+ *  surface area — matching the GSM calculator's convention.
+ */
 export interface FabricWeightInput {
   gsm: number;
   length: number;
@@ -156,7 +190,12 @@ export interface FabricWeightInput {
 export interface FabricWeightResult {
   totalWeight: number;
   totalGrams: number;
+  /** Flat (single-layer) area = length × width. Kept for display. */
   areaM2: number;
+  /** Actual fabric surface area = areaM2 × layers (2 for tubular). */
+  totalAreaM2: number;
+  /** Layer count: 1 for rectangular (open width), 2 for tubular. */
+  layers: number;
   lengthM: number;
   widthM: number;
 }
@@ -165,9 +204,11 @@ export function calculateFabricWeight(input: FabricWeightInput): FabricWeightRes
   const lengthM = toMeters(input.length, input.lengthUnit);
   const widthM = toMeters(input.width, input.widthUnit);
   const areaM2 = lengthM * widthM;
-  const totalGrams = input.gsm * areaM2;
+  const layers = input.shape === "tubular" ? 2 : 1;
+  const totalAreaM2 = areaM2 * layers;
+  const totalGrams = input.gsm * totalAreaM2;
   const totalWeight = fromGrams(totalGrams, input.outputUnit);
-  return { totalWeight, totalGrams, areaM2, lengthM, widthM };
+  return { totalWeight, totalGrams, areaM2, totalAreaM2, layers, lengthM, widthM };
 }
 
 /* ------------------------------------------------------------------ */
@@ -580,11 +621,51 @@ export function calculateProductionPlan(input: ProductionPlanInput): ProductionP
       ? input.sizeRatio.reduce((s, r) => s + r.consumptionPerPiece * r.ratio, 0) / totalRatio
       : 0;
 
-  const sizeBreakdown = input.sizeRatio.map((r) => {
-    const quantity = totalRatio > 0 ? Math.round((r.ratio / totalRatio) * input.orderQuantity) : 0;
-    const fabricKg = quantity * r.consumptionPerPiece;
-    return { size: r.size, ratio: r.ratio, quantity, fabricKg };
-  });
+  // ----- Size breakdown via Largest Remainder (Hamilton) apportionment -----
+  // Naive Math.round((ratio/totalRatio) × qty) can overshoot or undershoot
+  // the order quantity when ratios don't divide evenly (e.g. qty=5, ratio
+  // 1:2:2:1 → 1+2+2+1 = 6, not 5). The Hamilton method guarantees the
+  // breakdown sums exactly to orderQuantity:
+  //   1. raw      = (ratio / totalRatio) × orderQuantity  (per size)
+  //   2. floor    = ⌊raw⌋
+  //   3. remainder= raw − floor
+  //   4. shortfall= orderQuantity − Σ floors   (number of +1s to distribute)
+  //   5. Sort sizes by remainder DESC (stable on original index for ties),
+  //      then add +1 to the top `shortfall` sizes.
+  // -------------------------------------------------------------------------
+  const sizeBreakdown: { size: string; ratio: number; quantity: number; fabricKg: number }[] =
+    (() => {
+      if (totalRatio <= 0 || input.orderQuantity <= 0) {
+        return input.sizeRatio.map((r) => ({
+          size: r.size,
+          ratio: r.ratio,
+          quantity: 0,
+          fabricKg: 0,
+        }));
+      }
+      const raw = input.sizeRatio.map((r) => (r.ratio / totalRatio) * input.orderQuantity);
+      const floors = raw.map((v) => Math.floor(v));
+      const sumFloors = floors.reduce((s, v) => s + v, 0);
+      // Clamp shortfall to a valid range so we never distribute more +1s than sizes.
+      let shortfall = input.orderQuantity - sumFloors;
+      if (shortfall < 0) shortfall = 0;
+      if (shortfall > input.sizeRatio.length) shortfall = input.sizeRatio.length;
+      // Sort indices by remainder DESC; ties broken by original index (stable).
+      const order = input.sizeRatio
+        .map((_, i) => i)
+        .sort((a, b) => {
+          const ra = raw[a] - floors[a];
+          const rb = raw[b] - floors[b];
+          if (rb !== ra) return rb - ra;
+          return a - b;
+        });
+      const extra = new Set<number>(order.slice(0, shortfall));
+      return input.sizeRatio.map((r, i) => {
+        const quantity = floors[i] + (extra.has(i) ? 1 : 0);
+        const fabricKg = quantity * r.consumptionPerPiece;
+        return { size: r.size, ratio: r.ratio, quantity, fabricKg };
+      });
+    })();
 
   const totalFabricKg = sizeBreakdown.reduce((s, x) => s + x.fabricKg, 0);
   const wastageFactor = 1 + input.wastagePercent / 100;

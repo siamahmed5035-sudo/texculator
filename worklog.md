@@ -574,3 +574,157 @@ Stage Summary:
   render the button in their header. Cost calculator retains its Excel button alongside
   the new PDF button. PDF filenames: gsm-report, fabric-consumption, yarn-conversion,
   fabric-weight, cost-estimate, profit-analysis, simulation-report.
+
+---
+Task ID: calc-b
+Agent: general-purpose
+Task: Verify Consumption and Cost calculator logic
+
+Work Log:
+- Read /home/z/my-project/src/lib/textile/formulas.ts (calculateConsumption + calculateCost definitions)
+- Read /home/z/my-project/src/components/textile/calculators/consumption-calculator.tsx
+- Read /home/z/my-project/src/components/textile/calculators/cost-calculator.tsx
+- Searched both component files for stray `$` currency symbols (all matches are JS template-literal interpolation `${...}`, NOT USD signs — confirmed clean)
+- Wrote a Bun verification script (/tmp/verify.mjs) that imports the real formulas and runs them against the two spec examples
+- Ran `bun run lint` (exit 0) and direct eslint on the three target files (exit 0)
+
+Stage Summary:
+- CONSUMPTION FORMULA — VERIFIED CORRECT against spec example (T-shirt, 70/50/22/18/2 cm, fabricWidth 180, gsm 160, shrinkage 3%, cutting 8%, end 3%):
+  · bodyAreaCm2      = 7200       (expected 7200)      ✓
+  · sleeveAreaCm2    = 792        (expected 792)        ✓
+  · patternAreaCm2   = 7992       (expected 7992)       ✓
+  · fabricAreaCm2    = 8231.76    (expected 8231.76)    ✓
+  · totalAreaCm2     = 9157.01    (expected 9157.01)    ✓
+  · totalAreaM2      = 0.9157     (expected 0.9157)     ✓
+  · fabricLengthM    = 0.5087     (expected 0.5087)     ✓
+  · fabricWeightG    = 146.51     (expected 146.51)     ✓
+  · fabricWeightKg   = 0.1465     (expected 0.1465)     ✓
+  · shrinkageExtra   = 239.76 cm²                       ✓
+  · cuttingExtra     = 658.54 cm²                       ✓
+  · endExtra         = 266.71 cm²                       ✓
+- COST FORMULA — VERIFIED CORRECT against spec example (perKg, fabric 450 ৳/kg, consumption 0.15 kg, wastage 5%, labour 35, dyeing 200, transport 8, margin 20%, qty 1000):
+  · fabricPerPiece       = 0.1575 kg   (expected 0.1575)  ✓
+  · fabricCostPerPiece   = 70.875 ৳    (expected 70.875)  ✓
+  · dyeingCostPerPiece   = 30 ৳        (expected 30)      ✓
+  · subtotalCostPerPiece = 143.875 ৳   (expected 143.875) ✓
+  · fobPerPiece          = 172.65 ৳    (expected 172.65)  ✓
+  · profitPerPiece       = 28.775 ৳    (expected 28.775)  ✓
+  · totalCost            = 143,875 ৳   (expected 143,875) ✓
+  · totalRevenue         = 172,650 ৳   (expected 172,650) ✓
+  · totalProfit          = 28,775 ৳    (expected 28,775)  ✓
+  · marginPct            = 16.6667 %   (expected 16.67)   ✓
+  · wastageCost          = 3,375 ৳     (derived, sanity ok)
+- CONSUMPTION COMPONENT — calls calculateConsumption with all params; defaults are sensible & BDT-scale-relevant (gsm=160, fabricWidth=180, shrinkage=3, end=3). Default cuttingWastage=5 (not 8); the spec only used 8 as a test input, so this is not a bug — formula computes correctly for any value. No currency symbols in this component (appropriate — outputs are length/area/weight only).
+- COST COMPONENT — uses a single `currency = "৳"` constant applied uniformly across all displays, history save, CSV export, and PDF export. All defaults are BDT-scale (fabric 450, labour 35, dyeing 200, transport 8) — NO USD-scale values found. No `$` currency symbols anywhere.
+- BUGS FOUND: None.
+- FIXES APPLIED: None required.
+- LINT: `bun run lint` exits 0 (clean); direct eslint on the 3 target files also exits 0.
+- Conclusion: Both calculators are correct, BDT-currency-clean, and lint-passing. No changes needed.
+
+---
+Task ID: calc-c
+Agent: general-purpose
+Task: Verify Yarn Count Converter and Production Planner logic
+
+Work Log:
+- Read prior worklog.md (576 lines) for full context — confirms formulas.ts is single source of truth, yarn converter + production planner already built and shipped.
+- Read /home/z/my-project/src/lib/textile/formulas.ts (654 lines) — confirmed convertYarnCount + calculateProductionPlan implementation.
+- Read /home/z/my-project/src/components/textile/calculators/yarn-count-converter.tsx — confirmed it calls convertYarnCount(parseFloat(value)||0, fromSystem) inside React.useMemo, renders the OTHER three systems as PrimaryResult cards (accent=true for first), input echo box, fabric-feel GlassCard with colour-coded left border, and spinner note via spinnerNote(result.Tex). Validation via validatePositiveNumber + isValidResult(result.Tex). No currency symbols (correct — yarn count is unitless).
+- Read /home/z/my-project/src/components/textile/production-planner.tsx — confirmed it calls calculateProductionPlan(input) inside React.useMemo with all 12 input fields wired. Searched for $ symbol: ZERO matches (only template-literal ${} interpolations, which are JS string interpolation, not currency). BDT currency is declared as `const currency = "৳"` (line 59) and used in exactly the right places: suffix `${currency}/kg` on fabricCostPerKg input (line 322) and value `${currency}${formatNumber(result.fabricCost, 0)}` on the Fabric Cost PrimaryResult (line 346). No stray $ anywhere.
+- Wrote /home/z/my-project/verify-calc-c.ts and ran it via `bun verify-calc-c.ts` BEFORE the fix. All 12 yarn count conversion checks PASSED (Ne=30→Tex 19.685/Nm 50.80/Den 177.16; Tex=20→Ne 29.53/Nm 50/Den 180; Nm=50→Tex 20/Ne 29.53/Den 180; Denier=150→Tex 16.67/Ne 35.43/Nm 60). All 16 production plan checks (orderQuantity=1000, ratio 1:2:2:1) PASSED. The single edge-case check FAILED: orderQuantity=5 with ratio 1:2:2:1 gave sumQty=6 instead of 5 (the documented Math.round bug).
+- Applied fix to /home/z/my-project/src/lib/textile/formulas.ts (lines 597-650): replaced the naive `Math.round((r.ratio/totalRatio)*input.orderQuantity)` with the Largest Remainder / Hamilton apportionment method, wrapped in an IIFE. Algorithm: compute raw=(ratio/totalRatio)*qty per size, floor each, sumFloors, shortfall = qty - sumFloors (clamped to [0, n]); sort indices by remainder DESC with stable original-index tiebreak; add +1 to the top `shortfall` sizes via a Set. Preserves the input array order in the output. Added a 14-line block comment explaining the rationale and the failing example.
+- Re-ran `bun verify-calc-c.ts` AFTER the fix: ALL 24 checks PASS. Edge case now yields S=1, M=2, L=1, XL=1 (sum=5) instead of 1,2,2,1 (sum=6). orderQuantity=1000 still yields 167/333/333/167 (sum=1000).
+- Stress test: ran 5000 random configurations (1-5 sizes, ratios 1-5, qty 1-1000) — every single trial summed exactly to orderQuantity. Zero failures.
+- Cleaned up test files (verify-calc-c.ts, /tmp/stress-calc-c.ts) — not committed.
+- Ran `bun run lint`: 0 errors, exit 0.
+
+Stage Summary:
+- Yarn Count Converter: VERIFIED CORRECT. All 4 conversion pairs match expected industrial values to within rounding. UI calls convertYarnCount correctly, renders other 3 systems as accent cards, includes feel categorisation + spinner note. No currency bugs (no money values in this calculator).
+- Production Planner UI: VERIFIED CORRECT. BDT currency symbol ৳ used everywhere money appears (fabricCostPerKg input suffix + Fabric Cost result value). No stray $ symbols. All 12 input fields correctly wired to calculateProductionPlan via useMemo.
+- Production Planner math: VERIFIED CORRECT for the orderQuantity=1000 / ratio 1:2:2:1 example — totalRatio=6, sizeBreakdown S=167/M=333/L=333/XL=167 (sum 1000), totalFabricKg=150, totalFabricWithWastageKg=157.5, effectiveFabricKg=185.29, fabricCost=83,382 ৳, cuttingDays=sewingDays=finishingDays=2, totalDays=2, bottleneck="cutting" (tied, first wins). All match expected.
+- BUG FIXED: Largest Remainder (Hamilton) apportionment applied to sizeBreakdown in formulas.ts. Previously, naive Math.round could produce breakdown sums ≠ orderQuantity (e.g. 5 pcs with ratio 1:2:2:1 → 6 pcs allocated). After fix: sums are guaranteed exact for any input (verified on 5000 random trials). Stable tie-breaking preserves input order so user-visible size order is unchanged.
+- Lint: 0 errors, exit 0. No other files touched.
+
+---
+Task ID: calc-a
+Agent: general-purpose
+Task: Verify GSM and Fabric Weight calculator logic
+
+Work Log:
+- Read worklog.md to ground in prior work (Task 7 Subagent A built the two calculators; "restore-exports-final" notes a prior crash that lost code; the tubular GSM fix had been reverted in that crash — confirmed current formulas.ts used the same single-layer area for both shapes).
+- Read src/lib/textile/formulas.ts (current calculateGsm + calculateFabricWeight), src/components/textile/calculators/gsm-calculator.tsx and fabric-weight-calculator.tsx to see how the UI consumes the result objects (both reference result.areaM2 / totalGrams / lengthM / widthM).
+- Verified the regression first: with the old code, Tubular(1.2m × 0.5m × 80g) and Rectangular(same) both produced GSM = 133.33 g/m² — the bug the user originally reported ("no difference in result rectangular and tubular shape"). Cause: areaM2 = lengthM × widthM was used directly for both shapes with no layer multiplier.
+- Fixed calculateGsm in formulas.ts:
+  * Added `const layers = input.shape === "tubular" ? 2 : 1;`
+  * Kept `areaM2 = lengthM * widthM` (flat single-layer area, used for display)
+  * Added `totalAreaM2 = areaM2 * layers` (actual weighed surface area)
+  * GSM now computed on totalAreaM2: `gsm = totalAreaM2 > 0 ? weightGrams / totalAreaM2 : 0`
+  * Extended GsmResult interface with `layers: number` and `totalAreaM2: number`
+  * Rewrote the JSDoc to document the tubular-tube = 2 layers convention (ISO 3801 / RMG mill practice for tubular knits)
+- Fixed calculateFabricWeight in formulas.ts symmetrically:
+  * Added `layers`, `totalAreaM2`; `totalGrams = input.gsm * totalAreaM2`
+  * Extended FabricWeightResult interface with `layers` and `totalAreaM2`
+  * Added JSDoc explaining the inverse relationship (rectangular = 1 layer, tubular = 2 layers)
+- Updated translations (src/lib/i18n/translations.ts) for transparency:
+  * EN/BN common: added `layers` ("Layers" / "স্তর") and `weighedArea` ("Weighed Area (×layers)" / "ওজন ক্ষেত্রফল (×স্তর)")
+  * EN/BN gsm: updated `areaLabel` to "Fabric Area (flat)", `formulaText` to "GSM = Fabric Weight (g) ÷ Weighed Area (m²)", rewrote `formulaExplain` to describe both rectangular (1 layer) and tubular (2 layers) conventions
+  * EN/BN fabricWeight: updated `formulaText` to "Total Weight (g) = GSM × Length (m) × Width (m) × Layers", rewrote `formulaExplain` for the tubular 2-layer case
+- Updated gsm-calculator.tsx UI:
+  * Result panel: when `result.layers > 1` (tubular), shows two extra StatRows — "Layers" (=2) and "Weighed Area (×layers)" (totalAreaM2) — so the user can see why GSM is half the flat-area value
+  * handleSave detail payload and handleExportPdf results array also include layers + weighedArea when tubular
+- Updated fabric-weight-calculator.tsx UI symmetrically (StatRows + save detail + PDF results)
+- Ran `bun run lint` → 0 errors.
+- Ran `npx tsc --noEmit` → 0 errors in app code (only pre-existing errors in unrelated examples/ and skills/ directories, which are not part of the textile calculator app).
+- Numeric verification (bun script importing formulas.ts directly):
+  * Tubular 1.2m × 0.5m × 80g: layers=2, areaM2=0.6, totalAreaM2=1.2, GSM=66.6667 ✓ (matches expected)
+  * Rectangular same inputs: layers=1, areaM2=0.6, totalAreaM2=0.6, GSM=133.3333 ✓
+  * Regression check: tubular.gsm ≠ rectangular.gsm ✓ (ratio exactly 2.0)
+  * Fabric Weight inverse: GSM=66.67, 1.2m × 0.5m tubular → 80g ✓ (round-trip identity with GSM calc)
+  * Fabric Weight rectangular same dims → 40g ✓ (half of tubular, as expected)
+
+Stage Summary:
+- Regression confirmed and fixed: tubular GSM/Fabric Weight now correctly account for the 2-layer tube (front + back) when the user enters the flat-folded width. GSM is computed on `length × width × 2` for tubular, `length × width` for rectangular — eliminating the "no difference between shapes" bug.
+- Files changed: src/lib/textile/formulas.ts (calculateGsm, calculateFabricWeight, GsmResult, FabricWeightResult + JSDoc), src/lib/i18n/translations.ts (EN+BN common.layers + common.weighedArea, EN+BN gsm/fabricWeight formulaText + formulaExplain + gsm.areaLabel), src/components/textile/calculators/gsm-calculator.tsx (result panel + save + PDF), src/components/textile/calculators/fabric-weight-calculator.tsx (same).
+- Backward compatibility: `areaM2` is preserved in both result interfaces (kept as flat single-layer area), so existing references continue to display sensibly. `layers` and `totalAreaM2` are new additive fields.
+- Lint clean (0 errors), TypeScript clean for app code, numeric tests pass (GSM 66.67 tubular vs 133.33 rectangular — exactly 2× ratio as expected).
+- UI now transparently shows "Layers: 2" and "Weighed Area (×layers)" rows only when shape = tubular, so merchandisers can see why the tubular GSM is half the naive flat-area calculation.
+
+---
+Task ID: calc-d
+Agent: general-purpose
+Task: Verify Optimization View and Simulation View logic
+
+Work Log:
+- Read /home/z/my-project/src/components/textile/optimization-view.tsx (569 lines) fully
+- Read /home/z/my-project/src/components/textile/simulation-view.tsx (559 lines) fully
+- Read /home/z/my-project/src/lib/textile/ai-engine.ts to verify math logic of optimizeCost and simulateWhatIf
+- Read /home/z/my-project/src/components/textile/primitives.tsx to confirm StatRow pattern
+- Searched both view files for literal `$` — found NONE (only template-literal `${...}` interpolations, which are correct)
+- Traced calculation logic in ai-engine.ts:
+  - OptimizationView: optimizeCost() generates scenarios A/B/C — math is correct (fabricCost = consumptionKg × fabricCostPerKg; subtotal = fabric + labour + dyeing + transport; costPerPiece = subtotal × (1 + margin/100); consumption scales linearly with GSM). Savings = baseTotal − scenarioTotal. Best = highest savings with non-High risk.
+  - SimulationView: simulateWhatIf() correctly isolates the field-specific cost portion (fabricCost, labour, wastage) and applies the delta only to that portion; "other costs" preserved. Margin change affects only revenue/profit, not cost. Math is correct.
+- Verified default values are all BDT-scale:
+  - OptimizationView: currentFabricCost=450, labourCost=35, dyeingCost=200, transportCost=8, profitMargin=15, currentConsumption=0.15, currentGsm=160 — all correct BDT scale (NOT 4.50/0.30/2.00/0.08)
+  - SimulationView DEFAULT_BASELINE: costPerPiece=203, totalCost=1015625, fabricCostPerKg=450, labourCostPerPiece=35, profitMarginPercent=15, quantity=5000 — all correct BDT scale
+- Verified ScenarioCard header layout: badges on TOP in `flex flex-wrap` container, label + title in `min-w-0` div BELOW with `break-words` — no text rotation. ✓
+- Verified ScenarioCard stat rows use `overflow-hidden` + `shrink` on label + `truncate` on value pattern. ✓
+- Verified `const currency = "৳"` is present at top of both OptimizationView (line 77) and ScenarioCard (line 403) and SimulationView (line 94). ✓
+
+Bugs Found & Fixed:
+1. **Currency leak `$` → `৳` in ai-engine.ts (5 occurrences)** — although the two view files are themselves clean, the underlying AI engine generated user-facing text strings containing literal `$`. These render through the views:
+   - Line 401: scenario B "changes" array — `Cost/kg: $${...} → $${...}` shown in OptimizationView ScenarioCard changes list → fixed to `৳`
+   - Line 431: optimization recommendation — `Scenario B saves $${...}` shown in OptimizationView AI Recommendation banner → fixed to `৳`
+   - Line 568: simulation verdict — `reduces total cost by $${...}` shown in SimulationView AdvisoryList → fixed to `৳`
+   - Line 570: simulation verdict — `increases total cost by $${...}` shown in SimulationView AdvisoryList → fixed to `৳`
+   - Line 705: predictive-suggestions message — `Your fabric cost ($${...}/kg)` (rendered in analytics-dashboard, not in scope, but fixed for currency consistency)
+2. **ImpactCard overflow hardening (simulation-view.tsx)** — the delta row in ImpactCard (lines 531-554) lacked the `overflow-hidden` + `shrink` on label + `truncate` on value pattern used by StatRow. Added `overflow-hidden` + `gap-2` to the container, `min-w-0 shrink` to the delta label, `min-w-0 shrink` to the value wrapper, `shrink-0` to the arrow icon, and wrapped the value text in a `truncate` span. Also added `min-w-0 break-words` to the base/new value `<p>` tags so long BDT amounts like "৳1,015,625" wrap or shrink cleanly in narrow cards (e.g., when AI panel reduces content width).
+
+Out-of-scope observations (reported for other parallel agents, NOT fixed by me):
+- fabric-database-view.tsx lines 238, 301, 308 — JSX text content uses literal `$` before `{...}` expressions, rendering as "$4.50/kg" etc. (should be `৳`). Out of scope for calc-d (optimization + simulation only).
+- intelligence.ts line 277 — `FOB $${fobPerPiece.toFixed(2)}/pc is unusually high for RMG` advisory message uses literal `$`. Rendered in cost-calculator advisory banner, not in optimization/simulation. Out of scope.
+
+Stage Summary:
+- Both view files (optimization-view.tsx, simulation-view.tsx) are structurally clean: correct `const currency = "৳"`, BDT-scale defaults (450/35/200/8), correct text rotation (badges on top, label below full-width), and StatRow overflow protection in ScenarioCard.
+- The real currency bug was upstream in ai-engine.ts — 5 literal `$` characters in user-facing recommendation/changes/verdict strings that render THROUGH these views. All 5 fixed to `৳`.
+- SimulationView ImpactCard delta row hardened with overflow-hidden + shrink + truncate pattern matching the project's StatRow convention.
+- `bun run lint` PASS (exit 0, 0 errors).

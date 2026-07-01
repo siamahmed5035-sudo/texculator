@@ -398,7 +398,7 @@ export function optimizeCost(base: {
     [
       `Fabric: ${currentFabric.name} → ${optimizedFabric.name}`,
       `GSM: ${base.currentGsm} → ${optimizedGsm}`,
-      `Cost/kg: $${base.currentFabricCostPerKg.toFixed(2)} → $${optimizedFabric.typicalCostPerKg.toFixed(2)}`,
+      `Cost/kg: ৳${base.currentFabricCostPerKg.toFixed(2)} → ৳${optimizedFabric.typicalCostPerKg.toFixed(2)}`,
     ]
   );
 
@@ -428,7 +428,7 @@ export function optimizeCost(base: {
 
   const recommendation =
     best.id === "B"
-      ? `Scenario B saves $${best.savingsAmount.toLocaleString("en-US", { maximumFractionDigits: 0 })} (${best.savingsPercent.toFixed(1)}%) at ${best.riskLevel.toLowerCase()} risk. Quality impact: ${best.qualityImpact} Recommended for cost-sensitive orders.`
+      ? `Scenario B saves ৳${best.savingsAmount.toLocaleString("en-US", { maximumFractionDigits: 0 })} (${best.savingsPercent.toFixed(1)}%) at ${best.riskLevel.toLowerCase()} risk. Quality impact: ${best.qualityImpact} Recommended for cost-sensitive orders.`
       : `Current setup (Scenario A) is already efficient. Scenario C offers a quality upgrade for premium positioning.`;
 
   return {
@@ -565,9 +565,9 @@ export function simulateWhatIf(base: {
       ? `Increasing margin by ${change.deltaPercent}% boosts profit by ${profitDeltaPercent >= 0 ? "+" : ""}${profitDeltaPercent.toFixed(1)}%.`
       : `Cutting margin by ${Math.abs(change.deltaPercent)}% reduces profit by ${Math.abs(profitDeltaPercent).toFixed(1)}%.`;
   } else if (costDelta < 0) {
-    verdict = `This change reduces total cost by $${Math.abs(costDelta).toLocaleString("en-US", { maximumFractionDigits: 0 })} (${Math.abs(costDeltaPercent).toFixed(1)}%) and ${profitDelta >= 0 ? "improves" : "reduces"} profit.`;
+    verdict = `This change reduces total cost by ৳${Math.abs(costDelta).toLocaleString("en-US", { maximumFractionDigits: 0 })} (${Math.abs(costDeltaPercent).toFixed(1)}%) and ${profitDelta >= 0 ? "improves" : "reduces"} profit.`;
   } else if (costDelta > 0) {
-    verdict = `This change increases total cost by $${costDelta.toLocaleString("en-US", { maximumFractionDigits: 0 })} (${costDeltaPercent.toFixed(1)}%) and ${profitDelta >= 0 ? "improves" : "reduces"} profit.`;
+    verdict = `This change increases total cost by ৳${costDelta.toLocaleString("en-US", { maximumFractionDigits: 0 })} (${costDeltaPercent.toFixed(1)}%) and ${profitDelta >= 0 ? "improves" : "reduces"} profit.`;
   } else {
     verdict = `No net cost impact — fabric/profit shift only.`;
   }
@@ -702,7 +702,7 @@ export function predictiveSuggestions(ctx: {
         severity: "warning",
         category: "cost",
         title: "Fabric cost above market average",
-        message: `Your fabric cost ($${ctx.fabricCostPerKg.toFixed(2)}/kg) is ${(((ctx.fabricCostPerKg - avgMarket) / avgMarket) * 100).toFixed(0)}% above the database average ($${avgMarket.toFixed(2)}/kg). Consider TC blends or polyester alternatives.`,
+        message: `Your fabric cost (৳${ctx.fabricCostPerKg.toFixed(2)}/kg) is ${(((ctx.fabricCostPerKg - avgMarket) / avgMarket) * 100).toFixed(0)}% above the database average (৳${avgMarket.toFixed(2)}/kg). Consider TC blends or polyester alternatives.`,
         action: { label: "Optimise Cost", target: "optimization" },
       });
     }

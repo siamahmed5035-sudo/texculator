@@ -274,7 +274,7 @@ export function checkCostRealism(opts: {
       severity: "warning",
       title: "Very high per-piece cost",
       message:
-        `FOB $${fobPerPiece.toFixed(2)}/pc is unusually high for RMG. Verify consumption, unit cost, and quantity units.`,
+        `FOB ৳${fobPerPiece.toFixed(2)}/pc is unusually high for RMG. Verify consumption, unit cost, and quantity units.`,
     });
   }
 
