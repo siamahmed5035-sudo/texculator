@@ -9,6 +9,7 @@ import {
   type ProductionPlanInput,
 } from "@/lib/textile/formulas";
 import { exportProductionSheet } from "@/lib/textile/export-erp";
+import { ExportDialog } from "./export-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -68,6 +69,7 @@ export function ProductionPlanner({ t }: Props) {
   const [setupDays, setSetupDays] = React.useState("2");
   const [fabricCostPerKg, setFabricCostPerKg] = React.useState("450");
   const [rows, setRows] = React.useState<SizeRow[]>(DEFAULT_ROWS);
+  const [exportOpen, setExportOpen] = React.useState(false);
 
   const updateRow = (idx: number, patch: Partial<SizeRow>) => {
     setRows((prev) => prev.map((r, i) => (i === idx ? { ...r, ...patch } : r)));
@@ -124,7 +126,7 @@ export function ProductionPlanner({ t }: Props) {
   const ratioSumValid = totalRatio > 0;
   const calcValid = allInputsValid && allRowsValid && ratioSumValid && isValidResult(result.totalFabricKg);
 
-  const handleExport = () => {
+  const handleExport = (reportName: string) => {
     exportProductionSheet({
       orderQuantity: num(orderQuantity),
       gsm: num(gsm),
@@ -132,6 +134,7 @@ export function ProductionPlanner({ t }: Props) {
       wastagePercent: num(wastage),
       cuttingEfficiencyPercent: num(cuttingEfficiency),
       result,
+      reportName: reportName || undefined,
     });
   };
 
@@ -155,10 +158,17 @@ export function ProductionPlanner({ t }: Props) {
             <p className="truncate text-sm text-muted-foreground">{p.subtitle}</p>
           </div>
         </div>
-        <Button onClick={handleExport} variant="outline" size="sm" className="h-9 shrink-0">
+        <Button onClick={() => setExportOpen(true)} variant="outline" size="sm" className="h-9 shrink-0">
           <FileDown className="size-4" />
           {cm.exportPdf}
         </Button>
+        <ExportDialog
+          open={exportOpen}
+          onOpenChange={setExportOpen}
+          defaultFilename="production-planner"
+          title={p.title}
+          onConfirm={handleExport}
+        />
       </div>
 
       <div className="grid min-w-0 gap-4 grid-cols-1 @[750px]:grid-cols-2">

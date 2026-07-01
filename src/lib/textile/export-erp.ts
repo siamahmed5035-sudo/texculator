@@ -94,9 +94,12 @@ export function exportProductionSheet(opts: {
   wastagePercent: number;
   cuttingEfficiencyPercent: number;
   result: ProductionPlanResult;
+  reportName?: string;
 }) {
   const doc = new jsPDF({ unit: "mm", format: "a4" });
-  let y = header(doc, "Production Sheet", `Order: ${num(opts.orderQuantity, 0)} pcs · GSM ${opts.gsm} · Width ${opts.fabricWidthCm} cm`);
+  const subtitle = `Order: ${num(opts.orderQuantity, 0)} pcs · GSM ${opts.gsm} · Width ${opts.fabricWidthCm} cm`;
+  const fullSubtitle = opts.reportName ? `${subtitle}  ·  ${opts.reportName}` : subtitle;
+  let y = header(doc, "Production Sheet", fullSubtitle);
 
   // Summary block
   doc.setFont("helvetica", "bold");
@@ -176,7 +179,8 @@ export function exportProductionSheet(opts: {
   });
 
   footer(doc);
-  doc.save("texulator-production-sheet.pdf");
+  const _slug = opts.reportName ? opts.reportName.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 50) : "";
+  doc.save(_slug ? `production-planner-${_slug}.pdf` : "production-planner.pdf");
 }
 
 /* ------------------------------------------------------------------ */
