@@ -17,6 +17,7 @@
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
 import type { HistoryEntry } from "@/lib/textile/formulas";
+import type { LlmSettings } from "@/lib/textile/llm-providers";
 
 interface AppState {
   // history
@@ -43,6 +44,10 @@ interface AppState {
   commandPaletteOpen: boolean;
   setCommandPaletteOpen: (v: boolean) => void;
   toggleCommandPalette: () => void;
+
+  // LLM settings (BYOK — bring your own key)
+  llmSettings: LlmSettings | null;
+  setLlmSettings: (s: LlmSettings) => void;
 
   // settings
   sidebarCollapsed: boolean;
@@ -125,6 +130,10 @@ export const useAppStore = create<AppState>()(
       toggleCommandPalette: () =>
         set((s) => ({ commandPaletteOpen: !s.commandPaletteOpen })),
 
+      // ---- LLM settings (BYOK) ----
+      llmSettings: null,
+      setLlmSettings: (s) => set({ llmSettings: s }),
+
       // ---- settings ----
       sidebarCollapsed: false,
       toggleSidebar: () =>
@@ -145,6 +154,7 @@ export const useAppStore = create<AppState>()(
         highContrast: s.highContrast,
         assistantMessages: s.assistantMessages,
         assistantOpen: s.assistantOpen,
+        llmSettings: s.llmSettings,
       }),
     }
   )
