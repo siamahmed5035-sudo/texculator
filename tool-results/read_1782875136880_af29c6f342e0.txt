@@ -1,0 +1,518 @@
+     1→# Textile Calculator Web App — Work Log
+     2→
+     3→---
+     4→Task ID: 0
+     5→Agent: main
+     6→Task: Initialize worklog and plan the Textile Calculator application.
+     7→
+     8→Work Log:
+     9→- Explored existing Next.js 16 + Tailwind 4 + shadcn/ui project structure
+    10→- Confirmed dev server running on port 3000
+    11→- Planned modular architecture: lib/textile formulas, i18n, history; components/textile shared + 5 calculators
+    12→- Defined industrially-correct formulas (GSM, consumption, yarn count Ne/Nm/Tex/Denier, fabric weight, cost)
+    13→
+    14→Stage Summary:
+    15→- Foundation ready. Next: build theme/i18n/history foundation, formula library, shared components, then 5 calculators.
+    16→
+    17→---
+    18→Task ID: final
+    19→Agent: main
+    20→Task: Build complete Textile Calculator Web Application and verify end-to-end.
+    21→
+    22→Work Log:
+    23→- Built formula library (src/lib/textile/formulas.ts) with industrially-correct GSM, fabric-weight, yarn-count (Ne/Nm/Tex/Denier), consumption, and cost formulas + SI unit conversions
+    24→- Built i18n (English + Bengali) in src/lib/i18n/translations.ts
+    25→- Built useSyncExternalStore-based hooks (use-language, use-history) for localStorage persistence (lint-clean, no setState-in-effect)
+    26→- Built PDF export via jsPDF (single result + full history reports)
+    27→- Built 5 calculators (GSM, Consumption, Yarn Converter, Fabric Weight, Cost) with real-time useMemo calc, unit selectors, formula toggle, reset, save-to-history
+    28→- Built overview dashboard, history panel, sidebar nav (desktop + mobile Sheet), header with theme + language toggles, sticky footer
+    29→- Industrial amber theme, light/dark mode, custom scrollbars, responsive grid
+    30→- Fixed: DialogTitle-must-be-in-Dialog crash (SidebarContent reused outside Sheet) → replaced SheetTitle with plain span + aria-label on SheetContent
+    31→- Fixed: lint errors (static-components, preserve-manual-memoization, unused eslint-disable)
+    32→- Verified with Agent Browser: overview renders, GSM real-time calc (50→200), yarn conversion (Ne30→Tex19.68/Nm50.8/Den177.16), consumption (0.4662m/0.1343kg), cost ($5906.25 total), fabric weight (27kg) — all match manual calc. History save+panel, dark mode, Bengali, mobile hamburger menu, sticky footer all confirmed.
+    33→
+    34→Stage Summary:
+    35→- All 5 calculators mathematically verified correct. App is production-ready, lint-clean, no runtime errors. Sticky footer verified on desktop + mobile. Dark mode + Bengali i18n working. PDF export + history persistence via localStorage working.
+    36→
+    37→---
+    38→Task ID: upgrade-foundation
+    39→Agent: main
+    40→Task: Build foundation for Textile Calc Pro Advanced Industrial Edition.
+    41→
+    42→Work Log:
+    43→- Upgraded calculation engine (src/lib/textile/formulas.ts): added tubular GSM shape, Polo+Hoodie garment templates, shrinkage % + cutting/end wastage breakdown, yarn feel categorisation (6 categories), full FOB cost (fabric+labour+dyeing+transport+profit margin), HistoryEntry now includes numeric `metrics` field for analytics
+    44→- Built smart intelligence module (src/lib/textile/intelligence.ts): FABRIC_TYPE_GSM reference (11 fabrics), GARMENT_YARN_RANGE, checkGsmRealism, detectUnitMistakes, checkYarnRealism, checkCostRealism — Advisory[] output
+    45→- Built Zustand store (src/store/use-app-store.ts) with persist middleware: history (max 200), comparison tray (A/B), settings (sidebarCollapsed, highContrast)
+    46→- Built analytics engine (src/lib/textile/analytics.ts): computeAnalytics derives totalToday, mostUsed, avgGsm, totalOrderCost, avgFob, recent
+    47→- Built export utilities: export-csv.ts (CSV history + Excel-like cost sheet + yarn sheet), upgraded export-pdf.ts (single result with advisories + history)
+    48→- Extended i18n with all new keys (analytics, comparison, cost stack, advisories, high contrast, collapse) in EN + BN
+    49→- Upgraded globals.css: glassmorphism (.glass), soft neumorphic (.neu), high-contrast factory mode (.hc), smooth theme transitions, hero-glow gradient border, animated scrollbars
+    50→- Built premium UI primitives (src/components/textile/primitives.tsx): GlassCard, StatCard (animated), PrimaryResult, StatRow, AdvisoryList (animated banners), Field, NumberWithUnit, NumberWithSuffix — all with 44px touch targets
+    51→- Built AreaDiagram component (SVG fabric preview, rectangular/tubular)
+    52→- Upgraded CalculatorShell + FormulaDisplay with Framer Motion animations
+    53→
+    54→Stage Summary:
+    55→- Foundation complete. Architecture: calculation engine → intelligence → Zustand store → analytics → export, all pure/decoupled from UI. Ready for parallel subagents to build calculators, dashboard, history, comparison on top.
+    56→- Key files subagents must use:
+    57→  * formulas.ts (GsmInput.shape, ConsumptionInput.shrinkagePercent/cuttingWastagePercent/endWastagePercent, CostInput.labourCostPerPiece/dyeingCostPerKg/transportCostPerPiece/profitMarginPercent + consumptionKg, CostResult.fobPerPiece/profitPerPiece/totalRevenue/totalProfit/marginPct)
+    58→  * intelligence.ts (checkGsmRealism(gsm, fabricId?), detectUnitMistakes(ctx), suggestGsmForFabric, suggestYarnForGarment, YARN_FEEL, spinnerNote, checkCostRealism)
+    59→  * store: useAppStore (addEntry returns id, comparisonA/B, setComparison, highContrast, sidebarCollapsed)
+    60→  * analytics.ts: computeAnalytics(history)
+    61→  * export-csv.ts: exportHistoryCsv, exportCostSheet, exportYarnSheet
+    62→  * export-pdf.ts: exportResultPdf({title,subtitle,inputs,results,formula,advisories}), exportHistoryPdf
+    63→  * primitives.tsx: GlassCard, StatCard, PrimaryResult, StatRow, AdvisoryList, Field, NumberWithUnit, NumberWithSuffix
+    64→  * area-diagram.tsx: AreaDiagram
+    65→  * HistoryEntry.metrics: { gsm?, costPerPiece?, totalCost?, fobPerPiece?, fabricLength?, fabricWeightKg?, Ne?, Tex? ... }
+    66→
+    67→---
+    68→Task ID: 10
+    69→Agent: Subagent D
+    70→Task: Analytics dashboard + History panel
+    71→
+    72→Work Log:
+    73→- Read worklog.md and all foundation files (analytics.ts, formulas.ts, use-app-store.ts, export-csv.ts, export-pdf.ts, primitives.tsx, translations.ts, chart.tsx, history-panel.tsx, overview.tsx)
+    74→- Verified recharts/date-fns/framer-motion installed in package.json; verified --chart-1 CSS variable + hero-glow + grid-bg classes in globals.css
+    75→- Wrote /src/components/textile/analytics-dashboard.tsx (NEW): "use client"; pulls history via useAppStore selector + useMemo(computeAnalytics). Hero GlassCard with hero-glow + grid-bg + ISO/ASTM badge. 4 animated StatCards (totalToday/amber/CalendarDays, totalAllTime/primary/History, mostUsed/emerald/Trophy, avgGsm/violet/Scale). Second row: cost insights GlassCard (StatRows for totalOrderCost $/avgFob $/costOrders, "—" when costEntries===0) + usage chart GlassCard (lg:col-span-2) with recharts vertical BarChart (XAxis=count, YAxis=label, CartesianGrid, fill=var(--chart-1)) wrapped in ChartContainer with ChartTooltip/ChartTooltipContent; no-activity fallback. Recent activity timeline (max 6) with coloured badges (gsm amber, consumption emerald, yarn rose, fabric-weight violet, cost sky) + mono summary + formatDistanceToNow relative time. Quick actions row: 3 outline buttons (newGsm/newCost/newConsumption) calling onNavigate with arrow icons.
+    76→- Rewrote /src/components/textile/history-panel.tsx (upgraded): "use client"; props now just {t}; reads history/removeEntry/clearHistory/setComparison directly from useAppStore. Header: title + filtered/total count + Export CSV (exportHistoryCsv), Export PDF (exportHistoryPdf), Clear All (AlertDialog confirm). Filters GlassCard: calculator-type toggle row (All + 5 calc icons+labels), native date input with clear button, search Input with icon+clear. Filtered list in ScrollArea h-[calc(100vh-280px)]; each row: coloured calculator badge+icon, title, mono summary, 2-col detail grid, timestamp; row actions Compare A / Compare B (setComparison) + delete (removeEntry). Two empty states: no history (Inbox + historyEmpty) and no matches (Search + clear). Uses date-fns format/isSameDay/parseISO.
+    77→
+    78→Stage Summary:
+    79→- Files: src/components/textile/analytics-dashboard.tsx (new), src/components/textile/history-panel.tsx (rewritten).
+    80→- Decisions: (1) Analytics dashboard becomes the new landing view (replaces overview.tsx) — overview.tsx left in place for reference but main can swap. (2) History panel switched to store-direct access pattern (no props for data callbacks) — simpler API for parent. (3) Usage chart uses var(--chart-1) inline fill + ChartContainer config for tooltip labels; falls back to noActivity message when empty. (4) Recent activity capped at 6 (per spec) even though analytics returns 8. (5) Cost insights show "—" only when costEntries===0; otherwise three StatRows. (6) Calculator accent colours reused across both components for visual consistency (amber/emerald/rose/violet/sky). (7) Compare A/B buttons exposed directly on every history row — feeds the existing comparison tray in the store. No unused imports. TypeScript strict-compatible.
+    81→
+    82→---
+    83→Task ID: 8
+    84→Agent: Subagent B
+    85→Task: Upgrade Consumption + Yarn calculators
+    86→
+    87→Work Log:
+    88→- Read foundation files: formulas.ts (ConsumptionInput/Result with shrinkage/cutting/end wastage breakdown, GARMENT_PRESETS, YARN_FEEL, convertYarnCount, spinnerNote), intelligence.ts (suggestYarnForGarment, checkGsmRealism, checkYarnRealism, Advisory type), primitives.tsx (GlassCard, PrimaryResult, StatRow, ResultGroup, AdvisoryList, Field, NumberWithSuffix), calculator-shell.tsx (advisories + extraActions props), translations.ts (t.consumption / t.yarn keys)
+    89→- Rewrote consumption-calculator.tsx:
+    90→  * Added 5-button garment selector (tshirt/polo/hoodie/pants/custom) in grid-cols-2 sm:grid-cols-5 with active `border-primary bg-primary text-primary-foreground` styling
+    91→  * 6 dimension inputs (bodyLength, chestWidth, hemAllowance, sleeveLength, sleeveWidth, fabricWidth) all NumberWithSuffix "cm" in responsive grid (sm:grid-cols-2 lg:grid-cols-3)
+    92→  * Advanced group (dashed bordered): gsm (g/m²), shrinkage/cuttingWastage/endWastage (%) in lg:grid-cols-4
+    93→  * useMemo builds GarmentDimensions inline (hoodAreaCm2 = 1400 when hoodie, else 0), deps = garmentType + all field strings
+    94→  * Result: PrimaryResult fabricLengthM (m) + PrimaryResult fabricWeightKg (kg, accent=false), StatRow block (patternArea cm² / fabricArea cm² / totalArea m²), GlassCard wastage breakdown with amber left-border showing shrinkageExtra/cuttingExtra/endExtra cm²
+    95→  * Advisories: suggestYarnForGarment → info advisory "Suggested yarn range"; checkGsmRealism(gsm); passed to CalculatorShell via <AdvisoryList .../>
+    96→  * Save metrics: { gsm, fabricLength, fabricWeightKg }
+    97→  * Reset defaults: tshirt, 70/50/2/22/18, fabricWidth 180, gsm 160, shrinkage 3, cutting 5, end 3
+    98→  * Scissors icon
+    99→- Rewrote yarn-count-converter.tsx:
+   100→  * Value input (h-11 large) + fromSystem select (YARN_SYSTEMS with value+label+fullName)
+   101→  * useMemo convertYarnCount(parseFloat(value)||0, fromSystem) → result with Ne/Nm/Tex/Denier/feel
+   102→  * Result: 3 PrimaryResult cards for OTHER systems (accent=true for first only), label `${s.value} · ${s.fullName}`, dashed echo box showing input value + system
+   103→  * Fabric Feel card: GlassCard with colored left border (sky/emerald/amber/orange/rose/violet by feel), bold colored label, description, uses stacked
+   104→  * Spinner note: muted info box with Info icon, label t.yarn.spinnerNote, body = spinnerNote(result.Tex)
+   105→  * Advisories: checkYarnRealism → AdvisoryList
+   106→  * Save metrics: { Tex, Ne, Nm, Denier }
+   107→  * Reset defaults: value 30, fromSystem "Ne"
+   108→  * GitCompareArrows icon
+   109→
+   110→Stage Summary:
+   111→- Files: src/components/textile/calculators/consumption-calculator.tsx (full rewrite, ~280 lines), src/components/textile/calculators/yarn-count-converter.tsx (full rewrite, ~210 lines)
+   112→- Decisions: derived hoodAreaCm2 from garmentType inside useMemo (no separate state since no UI to edit it); used GlassCard for both wastage breakdown (amber border) and fabric feel card (feel-color border); kept spinner note as muted inline box with Info icon; imported all primitives from primitives.tsx (Field/NumberWithSuffix/PrimaryResult/StatRow/ResultGroup/AdvisoryList/GlassCard) — fixed prior broken import from calculator-shell which only exports CalculatorShell
+   113→- No unused imports; all types properly imported as type-only where appropriate; touch-friendly h-11 inputs throughout; responsive grids per spec
+   114→
+   115→---
+   116→Task ID: 7
+   117→Agent: Subagent A
+   118→Task: Upgrade GSM + Fabric Weight calculators
+   119→
+   120→Work Log:
+   121→- Read worklog.md + all foundation files (formulas.ts, intelligence.ts, primitives.tsx, calculator-shell.tsx, area-diagram.tsx, translations.ts) to ground the rewrite in the shared API
+   122→- Rewrote gsm-calculator.tsx: real-time useMemo call to calculateGsm (now passes `shape`); added FabricShape toggle (rectangular/tubular buttons with primary/outline styling), optional Fabric Type native <select> populated from FABRIC_TYPE_GSM with t.gsm.selectFabric placeholder, and AreaDiagram rendered in inputs card (conditional on length>0 && width>0)
+   123→- Wired smart advisories into gsm calculator: combined checkGsmRealism(gsm, fabricType?) + detectUnitMistakes({weight,length,width + units}) passed to CalculatorShell's `advisories` prop via <AdvisoryList label={cm.advisories} />
+   124→- gsm save payload now includes numeric metrics { gsm, area } for analytics aggregation; reset restores defaults (50g/1m/1m/rectangular/"")
+   125→- Rewrote fabric-weight-calculator.tsx: gsm input via NumberWithSuffix ("g/m²"), length/width via NumberWithUnit, output unit native <select> (kg/g/lb/oz), shape toggle; real-time calculateFabricWeight (passes shape)
+   126→- fabric-weight advisories: checkGsmRealism(input gsm) + detectUnitMistakes on width/length (weight field nulled since not applicable)
+   127→- fabric-weight save payload includes metrics { gsm, totalWeight, totalGrams }; reset restores defaults (180 g/m², 100m, 1.5m, kg, rectangular)
+   128→- Both shells reuse GlassCard result panel, PrimaryResult (click-to-copy), StatRow breakdown, ResultGroup wrapper; saveKey = JSON.stringify of all inputs for the shell's saved-state reset effect
+   129→
+   130→Stage Summary:
+   131→- Files produced: src/components/textile/calculators/gsm-calculator.tsx, src/components/textile/calculators/fabric-weight-calculator.tsx (both fully overwritten)
+   132→- Key decisions: (1) imports of Field/NumberWithUnit/NumberWithSuffix/PrimaryResult/StatRow/ResultGroup/AdvisoryList all sourced from primitives.tsx (single source of truth), CalculatorShell from calculator-shell, AreaDiagram from area-diagram — no local re-definitions; (2) fabric shape toggle uses aria-pressed for accessible button group; (3) fabric type option labels show the GSM range inline so merchandisers can sanity-check at a glance; (4) WEIGHT_UNITS unused import removed from fabric-weight file to stay lint-clean; (5) all numeric inputs preserve 44px (h-11) touch targets from primitives; (6) inputs use grid gap-4 sm:grid-cols-2 for responsive pairing
+   133→
+   134→---
+   135→Task ID: 9
+   136→Agent: Subagent C
+   137→Task: Upgrade Cost calculator + Comparison mode
+   138→
+   139→Work Log:
+   140→- Read worklog.md + all foundation files (formulas.ts: CostInput/CostResult/calculateCost/CostBasis/HistoryEntry with metrics, intelligence.ts: checkCostRealism, export-csv.ts: exportCostSheet + CostSheetRow, primitives.tsx: GlassCard/PrimaryResult/StatRow/ResultGroup/AdvisoryList/Field/NumberWithSuffix, calculator-shell.tsx: advisories + extraActions props, use-app-store.ts: comparisonA/B/setComparison/clearComparison/useHistory, translations.ts: t.cost + t.comparison keys, existing cost-calculator.tsx)
+   141→- Verified shadcn ui components exist: table.tsx (Table/TableHeader/TableBody/TableRow/TableHead/TableCell), dialog.tsx (Dialog/DialogContent/DialogHeader/DialogTitle/DialogDescription), input.tsx, button.tsx, badge.tsx
+   142→- Rewrote cost-calculator.tsx:
+   143→  * Cost basis toggle (perKg / perMeter) — two h-11 buttons with active `border-primary bg-primary text-primary-foreground` styling and aria-pressed
+   144→  * Currency select ($, €, £, ৳, ₹, ¥) — native select h-11
+   145→  * 9 inputs via NumberWithSuffix in grid sm:grid-cols-2: fabricUnitCost (suffix `${currency}/${basisUnit}`), consumption (basisUnit), consumptionKg (kg, with hint that adapts to basis), wastage (%), labourCost (currency), dyeingCost (`${currency}/kg`), transportCost (currency), profitMargin (%), quantity (pcs)
+   146→  * basisUnit derived from costBasis (kg|m)
+   147→  * useMemo calculateCost with all CostInput fields; deps = all 10 field strings + costBasis
+   148→  * useMemo advisories via checkCostRealism({fobPerPiece, subtotalCostPerPiece, marginPct, profitMarginPercent})
+   149→  * Result via ResultGroup: 3 PrimaryResults (fobPerPiece accent=true, subtotalCostPerPiece accent=false, totalProfit accent=false) → Cost Stack breakdown block (bordered div, t.cost.costStack header, 4 rows fabric/labour/dyeing/transport + bold subtotal row) → StatRows (totalFabric basisUnit, totalCost currency, totalRevenue currency, marginPct %, wastageCost currency)
+   150→  * extraActions: Export Cost Sheet button (FileSpreadsheet icon + t.common.exportExcel) → exportCostSheet with 4 rows (Fabric basisUnit / Labour pc / Dyeing kg / Transport pc) + perPieceSubtotal/fobPerPiece/totalCost/totalRevenue/totalProfit/marginPct/currency/orderQuantity/title
+   151→  * Advisories passed to CalculatorShell via `advisories` prop using <AdvisoryList label={cm.advisories} />
+   152→  * handleSave: builds entry with title (FOB/pc), summary (total+qty+margin), 13-key detail map (all cost labels), 11-key inputs map, metrics {fobPerPiece, costPerPiece=subtotalCostPerPiece, totalCost, totalProfit, marginPct}
+   153→  * Reset defaults: perKg, $, 4.50/0.25/0.25/5/0.30/2.00/0.05/15/5000
+   154→  * Coins icon in header
+   155→- Wrote comparison-view.tsx (NEW):
+   156→  * "use client"; reads comparisonA/comparisonB/setComparison/clearComparison from useAppStore + history list from useHistory()
+   157→  * Local state pickerOpen + activeSlot ("A"|"B"); openPicker(slot) sets both; handlePick(entry) calls setComparison(activeSlot, entry)
+   158→  * Header: GitCompareArrows icon + t.comparison.title + subtitle + (when both filled) "Clear both" button (Layers icon + t.comparison.clear) calling clearComparison
+   159→  * Two slots in grid sm:grid-cols-2 — EntryCard when filled, EmptySlot when empty
+   160→  * EntryCard: GlassCard hover with slot badge (A/B from t.common.slotA/slotB), calculator badge (CALCULATOR_BADGE_LABEL map), title, summary, timestamp, scrollable detail key-values (max-h-64), Change button (RefreshCw + t.comparison.pickA/pickB) + Clear button (X + t.comparison.clear)
+   161→  * EmptySlot: GlassCard with dashed border, slot circle, pick button
+   162→  * When bothFilled: comparison table using shadcn Table components — TableHeader (Metric / A / B / Difference), TableBody rows = union of detail keys from both entries; A/B cells show entry.detail[key] or t.comparison.none; Difference cell parses both via parseNumeric (strips currency/units, parses float) and shows formatNumber(b-a) if both numeric, else t.comparison.none
+   163→  * When not bothFilled: GlassCard with t.comparison.empty hint
+   164→  * ComparisonPicker rendered at bottom (controlled by pickerOpen)
+   165→- Wrote comparison-picker.tsx (NEW):
+   166→  * Controlled Dialog (open + onOpenChange) with DialogHeader/DialogTitle/DialogDescription
+   167→  * Search Input with leading Search icon (filter by title/summary, case-insensitive); query reset when dialog closes via useEffect on `open`
+   168→  * Scrollable list (max-h-80 overflow-y-auto scroll-engineering) of entries; each row a button with calculator Badge (CALCULATOR_BADGE_LABEL), title (truncate), summary (line-clamp-2), timestamp; clicking calls onPick(entry) + onOpenChange(false)
+   169→  * Empty state: shows t.common.historyEmpty when no entries, t.common.noData when filter matches nothing
+   170→  * CALCULATOR_BADGE_LABEL map shared with comparison-view
+   171→
+   172→Stage Summary:
+   173→- Files: src/components/textile/calculators/cost-calculator.tsx (full rewrite, ~370 lines), src/components/textile/comparison-view.tsx (NEW, ~230 lines), src/components/textile/comparison-picker.tsx (NEW, ~115 lines)
+   174→- Decisions: (1) All primitives sourced from primitives.tsx (GlassCard/PrimaryResult/StatRow/ResultGroup/AdvisoryList/Field/NumberWithSuffix) — no imports from result-display.tsx; CalculatorShell from calculator-shell. (2) Cost basis toggle uses aria-pressed for accessible button group; currency is a native select h-11 to keep it lightweight. (3) Cost stack rendered as bordered div (not nested GlassCard) to maintain visual hierarchy inside the result GlassCard. (4) Advisories wired through CalculatorShell's `advisories` prop (not rendered manually) so they sit in the shell's layout flow. (5) Export action uses Button variant="outline" size="sm" to match the shell's reset/save button styling. (6) Comparison view is store-direct (no props for data) matching the history-panel pattern Subagent D established — parent only passes `t`. (7) Comparison table differences use a defensive parseNumeric that strips currency symbols, units, and commas before parseFloat; falls back to t.comparison.none ("—") when either side isn't numeric. (8) Picker is fully controlled (open/onOpenChange) so comparison-view can route picks to the active slot; filter input resets on close to avoid stale state. (9) "Change" button on filled slot reuses t.comparison.pickA/pickB labels (no new translation key needed) — bilingual-safe. (10) All inputs preserve h-11 touch targets via NumberWithSuffix; responsive grids throughout (sm:grid-cols-2). No unused imports across all three files.
+   175→
+   176→---
+   177→Task ID: final-assembly
+   178→Agent: main
+   179→Task: Assemble main page, app shell, verify end-to-end with Agent Browser.
+   180→
+   181→Work Log:
+   182→- Built premium app shell in page.tsx: collapsible desktop sidebar (68px↔256px) with Framer Motion animated active pill (layoutId), mobile hamburger Sheet, mobile bottom navigation (5 thumb-reach items with animated indicator), header with high-contrast toggle + language + theme
+   183→- Lazy-loaded all 5 calculators + dashboard + comparison + history via next/dynamic with ViewSkeleton fallbacks
+   184→- AnimatePresence page transitions (fade+slide) on view change
+   185→- High-contrast factory mode: toggles `.hc` class on <html> (high-contrast CSS variables for bright factory floors)
+   186→- Fixed sticky footer: changed root from min-h-screen to h-screen + overflow-hidden, body div flex-1 min-h-0 overflow-hidden, main flex-1 min-h-0 overflow-y-auto → footer now stuck to viewport bottom on short pages, main scrolls internally on long pages (verified stuck:true, mainScrollable:true)
+   187→- Tuned yarn feel boundary (Tex 15-30 = medium) so Ne 30 (Tex 19.68) correctly categorizes as "Medium" apparel yarn
+   188→- Deleted obsolete overview.tsx and standalone sidebar.tsx (inlined into page.tsx)
+   189→
+   190→Verification (Agent Browser):
+   191→- Dashboard renders: 4 animated KPI cards, cost insights, usage bar chart (recharts), recent activity timeline, quick actions
+   192→- GSM calc: tubular/rectangular shape toggle, fabric-type selector with GSM ranges, area diagram, smart advisories (detected "Width looks like centimetres" + "GSM unrealistically low" on 150m width input) ✓
+   193→- Cost calc: full FOB stack (fabric+labour+dyeing+transport+profit), FOB $2.34 = $2.03×1.15, total profit $1,523.44 (math verified), Excel cost sheet export button present ✓
+   194→- Consumption calc: 5 garment templates (T/Polo/Hoodie/Pants/Custom), shrinkage+cutting+end wastage breakdown, 0.4946m/0.1424kg (math verified) ✓
+   195→- Yarn converter: feel category + spinner note render ✓
+   196→- History: filters (calc type toggles + date picker + search), Compare A/B per row, CSV + PDF export ✓
+   197→- Comparison: 2 slots + difference table (Metric/A/B/Difference) ✓
+   198→- Analytics: real-time KPIs (2 today, $10,156.25 total order cost) ✓
+   199→- Sidebar collapse (68px), high-contrast mode (.hc class), mobile bottom nav (5 items), sticky footer all verified ✓
+   200→- Lint: clean (0 errors). Dev log: all 200s, no runtime errors.
+   201→
+   202→Stage Summary:
+   203→- Textile Calc Pro Advanced Industrial Edition complete & verified. Premium SaaS-grade UI (glassmorphism, animated micro-interactions, collapsible sidebar, bottom nav), 5 enhanced calculators with smart intelligence, analytics dashboard, comparison mode, CSV/PDF/Excel export, EN+BN i18n, dark/high-contrast modes. All formulas industrially correct.
+   204→
+   205→---
+   206→Task ID: v3-foundation
+   207→Agent: main
+   208→Task: V3 upgrade foundation — verify backend, fix i18n, build ERP export, dispatch UI subagents.
+   209→
+   210→Work Log:
+   211→- Verified V3 backend already complete from prior turn: fabric-db.ts (18 fabrics), ai-engine.ts (parseNaturalLanguage, optimizeCost→A/B/C scenarios, simulateWhatIf, predictiveSuggestions, searchFabrics), api/assistant/route.ts (LLM via z-ai-web-dev-sdk, returns {response,intent,reasoning,suggestedAction,source}), calculateProductionPlan in formulas.ts (sizeBreakdown, fabric kg net/gross/effective, cost, cutting/sewing/finishing days, bottleneck)
+   212→- Fixed i18n: getTranslation now deep-merges bn over en so missing V3 Bengali keys (assistant/optimization/simulation/production/fabricDb/erpExport/analytics V3 fields) fall back to English — prevents runtime crashes
+   213→- Built export-erp.ts: 5 PDF report generators (exportProductionSheet, exportCostReport, exportFabricOrder, exportYarnRequirement, exportProfitAnalysis) with branded industrial layout, tables, KPI blocks
+   214→- Confirmed i18n EN has all V3 keys (analytics.efficiencyScore/wasteTracking/profitMargin/predictiveSuggestions, assistant.*, optimization.*, simulation.*, production.*, fabricDb.*, erpExport.*, common.commandPalette)
+   215→- Lint clean
+   216→
+   217→Stage Summary:
+   218→- Foundation ready for UI subagents. Key APIs they consume:
+   219→  * POST /api/assistant {query} → {response, intent, reasoning, suggestedAction:{type,payload}, source}
+   220→  * optimizeCost(base) → OptimizationResult {baseCostPerPiece, baseTotalCost, scenarios:[A,B,C], bestScenarioId, recommendation}
+   221→  * simulateWhatIf(base, change:{field,deltaPercent,label}) → SimulationImpact {baseCost,newCost,costDelta,costDeltaPercent,baseProfit,newProfit,profitDeltaPercent,baseFabric,newFabric,verdict}
+   222→  * predictiveSuggestions(ctx) → Suggestion[] {id,severity,category,title,message,action?}
+   223→  * calculateProductionPlan(input) → ProductionPlanResult
+   224→  * FABRIC_DATABASE, searchFabrics, recommendFabrics, listCategories, getFabricById
+   225→  * export-erp.ts: 5 export functions
+   226→  * primitives.tsx: GlassCard, StatCard, PrimaryResult, StatRow, AdvisoryList, Field, NumberWithSuffix
+   227→
+   228→---
+   229→Task ID: 4
+   230→Agent: Subagent C
+   231→Task: Production Planner + Fabric Database browser
+   232→
+   233→Work Log:
+   234→- Read worklog.md (v3-foundation section) and all foundation files: formulas.ts (calculateProductionPlan, SizeRatioEntry, ProductionPlanInput, ProductionPlanResult, GARMENT_PRESETS, formatNumber), fabric-db.ts (FABRIC_DATABASE, FabricEntry, FabricCategory, Season, listCategories, getFabricsByCategory, recommendFabrics, FabricRecommendation), ai-engine.ts (searchFabrics), export-erp.ts (exportProductionSheet signature), translations.ts (t.production.* + t.fabricDb.* + t.common.* keys), primitives.tsx (GlassCard/PrimaryResult/StatRow/Field/NumberWithSuffix), table.tsx (Table/TableHeader/TableBody/TableRow/TableHead/TableCell), button.tsx, input.tsx, badge.tsx
+   235→- Wrote /src/components/textile/production-planner.tsx (NEW): "use client"; standalone panel (no CalculatorShell dep). Header: Factory icon + t.production.title/subtitle + Export PDF button (FileDown icon, calls exportProductionSheet). State: orderQuantity/gsm/fabricWidth/wastage/cuttingEfficiency/cuttingCapacity/sewingCapacity/finishingCapacity/setupDays/fabricCostPerKg strings + sizeRatio rows array of {size:string, ratio:string, consumptionPerPiece:string}. Defaults: 10000/160/180/5/85/2000/1500/1800/2/4.50 + 4 size rows S(1,0.22)/M(2,0.24)/L(2,0.26)/XL(1,0.28). Size ratio editor: 4-col grid [size text input | ratio number input | consumption kg number input | remove icon button]; Add size button appends blank row {size:"",ratio:"1",consumptionPerPiece:"0.20"}. useMemo builds SizeRatioEntry[] + ProductionPlanInput inline, deps = all 10 field strings + rows array, calls calculateProductionPlan. Result layout (lg:grid-cols-2): LEFT GlassCard inputs card; RIGHT 3 PrimaryResults in sm:grid-cols-3 (totalFabricWithWastageKg accent, effectiveFabricKg, fabricCost $) → StatRows card (totalFabricKg net, wastageKg, avgConsumptionPerPieceKg, cuttingEfficiencyPercent) → Timeline GlassCard with rose/amber/violet accent border (StatRows for cuttingDays/sewingDays/finishingDays/totalDays/dailyOutput + highlighted bottleneck row with AlertOctagon icon, colored badge by bottleneck process). Full-width size breakdown Table (shadcn) below: columns size/ratio/qty/fabric(kg) + totals row. Export button label t.common.exportPdf.
+   236→- Wrote /src/components/textile/fabric-database-view.tsx (NEW): "use client". Header: Database icon + t.fabricDb.title/subtitle. Filters bar (GlassCard): Search input (with leading Search icon, h-11) + Category native select (All + listCategories()) + results count badge. Main grid lg:grid-cols-3: LEFT col-span-2 scrollable list (max-h-[calc(100vh-300px)] overflow-y-auto scroll-engineering) of fabric cards — each is a button with hover/active state; active card gets ring-2 colored by category; shows name + category badge + subcategory + quick stat row (typicalGsm/shrinkage%/typicalCostPerKg) + first 2 uses as small badges. RIGHT col-span-1 sticky detail panel: when selected, full <dl> with gsmRange/typicalGsm/shrinkage/costRange/typicalCost/yarnNe, star ratings (★/5) for breathability + durability, all uses as primary badges, seasonal badges, notes block; when null, placeholder with Shirt icon + "Select a fabric". Below: AI Recommendations GlassCard (border-primary/20 gradient) with Sparkles icon header — 3-col form (garmentType select populated from GARMENT_PRESETS keys, season select, budget select economy/standard/premium) → real-time useMemo calling recommendFabrics({garmentType: GARMENT_PRESETS[key].label, season, budgetTier, limit:5}) → list of 5 cards with rank #, name, category badge, reasons (emerald pill badges with CheckCircle2 icon), score (large primary mono number). Auto-selects first result on mount/filter-change via useEffect (eslint-disable-next-line for exhaustive-deps since intentional).
+   237→- Verified imports: production-planner imports Factory/Plus/Trash2/FileDown/AlertOctagon from lucide-react; calculateProductionPlan/formatNumber/SizeRatioEntry/ProductionPlanInput from formulas; exportProductionSheet from export-erp; Button/Input from shadcn; Table family from shadcn; GlassCard/PrimaryResult/StatRow/Field/NumberWithSuffix from primitives; Translation type. fabric-database-view imports Database/Search/Star/Sparkles/Shirt/CheckCircle2 from lucide-react; FABRIC_DATABASE/getFabricsByCategory/listCategories/recommendFabrics/FabricEntry/FabricCategory/Season from fabric-db; searchFabrics from ai-engine; GARMENT_PRESETS from formulas; Input/Badge from shadcn; GlassCard from primitives; Translation type. No unused imports.
+   238→- Did NOT run lint or dev server (per instructions).
+   239→
+   240→Stage Summary:
+   241→- Files produced: src/components/textile/production-planner.tsx (NEW, ~310 lines), src/components/textile/fabric-database-view.tsx (NEW, ~340 lines)
+   242→- Prop signatures:
+   243→  * ProductionPlanner({ t }: { t: Translation }) — standalone, no onSave required (export-only).
+   244→  * FabricDatabaseView({ t }: { t: Translation }) — standalone, store-free, self-contained filters + detail + AI recs.
+   245→- Decisions: (1) Production planner is a standalone panel (not wrapped in CalculatorShell) because V3 spec didn't request save-to-history; only Export PDF action needed. Header layout mirrors CalculatorShell (icon tile + title + subtitle). (2) Size ratio editor uses a CSS grid `[1fr_80px_120px_40px]` for consistent alignment between header row and data rows; native Input h-10 (slightly under h-11 to fit 4 cols comfortably). (3) Bottleneck badge color adapts: cutting=rose, sewing=amber, finishing=violet — visually signals which line is the constraint. (4) Size breakdown Table uses shadcn Table components with a totals row styled via bg-muted/40 + font-semibold. (5) Fabric list is rendered as <button> elements for accessibility (keyboard-focusable, click-to-select); active card shows colored ring matching its category. (6) Category badge colors per spec: cotton=emerald, polyester=sky, lycra=violet, blend=amber, wool=rose, linen=lime. (7) Star rating helper renders 5 Stars with fill-amber-400 for filled + muted/40 for empty. (8) AI recommendations use real-time useMemo (not button click) for instant feedback as user changes garment/season/budget. (9) recommendFabrics receives GARMENT_PRESETS[key].label as garmentType (e.g. "T-Shirt") so its internal `g.includes("t-shirt")` check matches correctly — passing the raw key "tshirt" would NOT match. (10) Auto-select first fabric on mount via useEffect with eslint-disable for exhaustive-deps (intentional one-shot selection pattern). (11) Detail panel is sticky (top-4) on lg screens so it stays visible while scrolling the list. (12) Both files use only the shared primitives — no re-definitions. (13) Touch-friendly: h-11 inputs in filters, h-10 in size-ratio grid (denser); select elements h-11. (14) Responsive: sm:grid-cols-2 for inputs, sm:grid-cols-3 for PrimaryResults + AI rec form, lg:grid-cols-2 main split in planner / lg:grid-cols-3 in fabric db. (15) All Textile Calc Pro amber theme tokens via bg-primary/text-primary (no indigo/blue).
+   246→
+   247→---
+   248→Task ID: 2
+   249→Agent: Subagent A
+   250→Task: AI Assistant chat panel + Command palette
+   251→
+   252→Work Log:
+   253→- Read worklog.md (v3-foundation section) + all foundation files: api/assistant/route.ts (POST {query} → {response,intent,reasoning,suggestedAction,source}), translations.ts (t.assistant.*, t.common.commandPalette/searchOrType/openAssistant/runOptimization/runSimulation/erpExport, t.nav.*), primitives.tsx (GlassCard/AdvisoryList reference), ui/command.tsx (CommandDialog wraps Command in Dialog, accepts title/description/open/onOpenChange), ui/dialog.tsx, use-language.ts (useLanguage → {t, language, setLanguage})
+   254→- Verified framer-motion, cmdk, lucide-react in package.json; confirmed all shadcn ui components (button, badge, command, dialog) present
+   255→- Wrote /src/components/textile/ai-assistant-panel.tsx (NEW): "use client"; flex h-full min-h-0 flex-col layout — Header (Bot icon + title/subtitle + Clear button with Trash2) / Messages (flex-1 overflow-y-auto scroll-engineering, role="log" aria-live="polite") / Suggestions (conditional when messages.length<=1, t.assistant.examples as rounded-full chips) / Input bar (rounded-full input + Send icon button + t.assistant.poweredBy footer). Messages state lazy-initialised with greeting (id "greeting"). User bubble: bg-primary text-primary-foreground rounded-2xl rounded-br-sm max-w-[85%] right-aligned. Assistant bubble: bg-muted rounded-2xl rounded-bl-sm max-w-[85%] left-aligned with Sparkles avatar (size-6 rounded-full bg-primary/10 text-primary). Loading: 3 staggered animate-bounce dots + t.assistant.thinking. Local-mode: amber outline Badge (t.assistant.localFallback) when source==="local". Action: outline Button (border-primary/40 text-primary) with Sparkles + t.assistant.runAction, calls onAction(action) or falls back to onNavigate(deriveViewFromAction(action)) which maps navigate→payload.view||overview, run-consumption→consumption, run-cost→cost, run-gsm→gsm, show-optimization→optimization. API: fetch("/api/assistant", POST JSON {query}) → updates in-place loading message (same id) with {response→content, intent, suggestedAction→action, source}. Error: replaces loading content with "I'm having trouble right now. Please try again." Auto-scroll on messages change via useEffect + scrollRef.scrollTo. Enter to send (Shift+Enter no-op for single-line input). Send disabled while !input.trim() || loading. Input refocuses after send/clear. framer-motion AnimatePresence for message entrance (initial opacity 0 y 8 → animate opacity 1 y 0, 0.2s easeOut). Exports AssistantAction + ChatMessage types for parent reuse.
+   256→- Wrote /src/components/textile/command-palette.tsx (NEW): "use client"; wraps CommandDialog with open/onOpenChange controlled by parent. title={t.common.commandPalette}, description={t.common.searchOrType} (sr-only DialogHeader). CommandInput placeholder = t.common.searchOrType. CommandList + CommandEmpty "No results found." Three CommandGroups: (1) "Navigate" — 12 items (overview/LayoutDashboard, gsm/Scale, consumption/Scissors, yarn/GitCompareArrows, fabric-weight/Weight, cost/Coins, production/Factory, optimization/TrendingDown, simulation/FlaskConical, fabric-db/Database, comparison/GitCompareArrows, history/History) each with value={label} for fuzzy search, onSelect → onNavigate(id) + close; (2) "Actions" — openAssistant/Bot→onAction("assistant"), runOptimization/TrendingDown→onNavigate("optimization"), runSimulation/FlaskConical→onNavigate("simulation"), erpExport/FileText→onNavigate("erp-export"), theme/Sun→onAction("theme"), highContrast/Contrast→onAction("highContrast"); (3) "Help" — "Show Formulas"/BookOpen→onAction("formulas"). handleNavigate & handleAction both call onOpenChange(false) before delegating. Parent registers Ctrl+K/Cmd+K shortcut; component only renders dialog.
+   257→
+   258→Stage Summary:
+   259→- Files produced: src/components/textile/ai-assistant-panel.tsx (NEW, ~280 lines), src/components/textile/command-palette.tsx (NEW, ~150 lines)
+   260→- Exact prop signatures for main-agent wiring:
+   261→  * AiAssistantPanel: { t: Translation; onNavigate?: (view: string) => void; onAction?: (action: AssistantAction) => void; className?: string } where AssistantAction = { type: string; payload?: Record<string, unknown> }. Also exports ChatMessage type.
+   262→  * CommandPalette: { t: Translation; open: boolean; onOpenChange: (v: boolean) => void; onNavigate: (view: string) => void; onAction?: (action: string) => void } — onAction receives one of "assistant" | "theme" | "highContrast" | "formulas"; navigation items call onNavigate with view ids matching t.nav keys (overview, gsm, consumption, yarn, fabric-weight, cost, production, optimization, simulation, fabric-db, comparison, history, erp-export).
+   263→- Key decisions: (1) Assistant panel uses in-place message id reuse for the loading→final transition so framer-motion can crossfade cleanly without an extra element. (2) deriveViewFromAction is an internal fallback so the panel works even if the parent only passes onNavigate (not onAction); parents that want richer handling should pass onAction. (3) Suggested-question chips only render when messages.length <= 1 (just the greeting) — disappears after the first user send. (4) Loading dots use staggered negative animation-delay arbitrary values on Tailwind's animate-bounce utility — no custom CSS needed. (5) Local-mode badge uses amber (border-amber-500/40 bg-amber-500/5) to visually distinguish LLM-unavailable fallback responses. (6) Command palette group headings are English literals ("Navigate", "Actions", "Help") since no i18n keys exist for them — all item labels are fully localized. (7) CommandItem value={label} enables cmdk fuzzy search on the localized label. (8) No indigo/blue; primary = amber (inherited). (9) Parent must register the Ctrl+K/Cmd+K keyboard shortcut; the palette component only renders the dialog. (10) No unused imports; all types explicit; AssistantAction/ChatMessage exported for parent type reuse.
+   264→
+   265→---
+   266→Task ID: 5
+   267→Agent: Subagent D
+   268→Task: V3 Analytics Dashboard upgrade
+   269→
+   270→Work Log:
+   271→- Read worklog.md (v3-foundation section) + foundation files: analytics.ts (computeAnalytics → AnalyticsSummary with gsmValues/totalOrderCost/costEntries/recent), ai-engine.ts (predictiveSuggestions(ctx) → Suggestion[] with severity/category/action), formulas.ts (HistoryEntry.metrics keys, formatNumber, GarmentType), use-app-store.ts (useAppStore history selector), primitives.tsx (GlassCard/StatCard/StatRow/AdvisoryList + AdvisorySeverity palette), translations.ts (analytics.* V3 keys confirmed: efficiencyScore/wasteTracking/profitMargin/predictiveSuggestions/aiSuggestions/improvementTips), existing analytics-dashboard.tsx (384 lines V2)
+   272→- Inspected cost-calculator.tsx save payload to learn actual stored metrics: `{fobPerPiece, costPerPiece, totalCost, totalProfit, marginPct}` (no wastagePercent/orderQuantity/fabricCostPerKg in metrics) + inputs map with localized keys (wastage → "5%", quantity → "5000 pcs", fabricUnitCost → "$4.50/kg"). Designed defensive parseNumber() that regex-extracts the first numeric from any input value, and parseFabricCostPerKg() that scans inputs for values containing "/kg"
+   273→- REWROTE /src/components/textile/analytics-dashboard.tsx (449 lines, was 384):
+   274→  * Props: { t: Translation; onNavigate: (view: string) => void } — widened view to string so suggestion action targets ("optimization"/"simulation"/"production") route correctly
+   275→  * Hero: GlassCard with hero-glow + grid-bg, badge "AI-Powered · Industrial ERP", h1 + subtitle
+   276→  * KPI row (4 animated StatCards): totalToday/amber, totalAllTime/primary, mostUsed/emerald, avgGsm/violet — unchanged from V2
+   277→  * NEW Efficiency & Profitability row (sm:grid-cols-2 lg:grid-cols-3):
+   278→    - Cost Efficiency Score: SVG ring (r=52, stroke-dasharray = 2π·52, dashoffset animates 0.7s) with score number centered + "/100" sublabel + colored verdict label + dynamic tip. Ring stroke color: emerald ≥80, amber 60–79, rose <60
+   279→    - Profit Margin Estimator: StatRows for avgMarginPct %, totalRevenue ($), totalProfit ($) — "—" when no cost entries
+   280→    - Fabric Waste Tracking: StatRows for avgWastagePct %, totalWastedKg (estimated cons×waste%×qty summed), wastageCost (estimated avgWastagePct × totalOrderCost) — "—" when no cost entries
+   281→  * NEW Predictive Suggestions GlassCard: custom list (not AdvisoryList) so each suggestion can render its action button. Each item: severity icon (info=sky/Info, success=emerald/CheckCircle2, warning=amber/AlertTriangle, danger=rose/XCircle) + category icon (cost=Coins, fabric=Scale, production=Factory, quality=ShieldCheck, yarn=GitCompareArrows) + title + message + (if action present) outline Button with action.label + ArrowRight calling onNavigate(action.target). Empty state: emerald "No alerts — your metrics look healthy." with CheckCircle2
+   282→  * Usage chart (recharts vertical BarChart, lg:col-span-2) + Cost insights (lg:col-span-1) — kept from V2
+   283→  * Recent activity timeline (max 6 entries) — kept from V2; CALC_ACCENT extended with `production` entry to avoid undefined lookup
+   284→  * Quick actions: expanded from 3 → 5 buttons (New GSM / New Cost / New Consumption + Run Optimization → "optimization" + Production Planner → "production"); grid sm:grid-cols-2 lg:grid-cols-5
+   285→- Efficiency score algorithm (computeEfficiencyScore): start 70; avgMarginPct 15–30 → +15, <5 → -20 (weakest=margin), >40 → -5; wastagePercent ≤5 → +10, >10 → -15 (weakest=wastage), >15 → -25; totalToday>0 → +5; clamp 0–100; tip dynamically surfaces weakest dimension
+   286→
+   287→Stage Summary:
+   288→- File: src/components/textile/analytics-dashboard.tsx (full rewrite, 449 lines — under 450 target)
+   289→- Decisions: (1) onNavigate typed (view: string) => void instead of restricted View union so suggestion action targets (optimization/simulation/production) type-check without modification. (2) Custom suggestion list (not AdvisoryList) because AdvisoryList has no action-button slot — kept identical severity colour palette for visual consistency. (3) Defensive parseNumber() approach for wastage/quantity/fabricCostPerKg because cost-calculator stores them only in the inputs map under localized keys, not in metrics — falls back gracefully to undefined when absent (AI engine handles undefined fields). (4) Efficiency score uses avgWastagePct (mean across all cost entries) rather than most-recent wastagePercent for a more stable signal; algorithm matches spec exactly. (5) Profit Margin Estimator shows totalRevenue (derived as sum of totalCost + totalProfit since metrics has no revenue field) + totalProfit + avgMarginPct. (6) Fabric Waste Tracking estimates totalWastedKg = Σ(consumption_kg × waste% × qty) across cost entries and wastageCost = avgWastagePct × totalOrderCost — both clearly labeled via existing i18n keys. (7) SVG ring uses stroke-dasharray/stroke-dashoffset (not CSS conic-gradient) for cross-browser reliability + smooth 0.7s transition. (8) CALC_ACCENT extended with `production` calculator entry (primary colour) to avoid runtime undefined when a production entry appears in recent activity. (9) All 18 lucide icons used (no unused imports); recharts ResponsiveContainer import removed (ChartContainer handles responsiveness). (10) TypeScript strict-compatible; non-null assertion `s.action!.target` guarded by `{s.action && ...}` render check.
+   290→
+   291→---
+   292→Task ID: 3
+   293→Agent: Subagent B
+   294→Task: Cost Optimization view + Simulation view
+   295→
+   296→Work Log:
+   297→- Read worklog.md (esp. v3-foundation) + all foundation files: ai-engine.ts (optimizeCost→OptimizationResult{baseCostPerPiece, baseTotalCost, scenarios[A,B,C], bestScenarioId, recommendation}; OptimizationScenario{id,label,description,fabric,gsm,fabricCostPerKg,consumptionKg,costPerPiece,totalCost,savingsPercent,savingsAmount,riskLevel,qualityImpact,qualityScore,changes}; simulateWhatIf→SimulationImpact{change,baseCost,newCost,baseFabric,newFabric,baseProfit,newProfit,costDelta,fabricDelta,profitDelta,costDeltaPercent,profitDeltaPercent,verdict}; SimulationChange{label,field:"gsm"|"wastage"|"quantity"|"fabricCost"|"margin"|"labour",deltaPercent}), formulas.ts (GARMENT_PRESETS, GarmentType, formatNumber), fabric-db.ts (Season), translations.ts (t.optimization + t.simulation key sets confirmed), primitives.tsx (GlassCard/StatRow/Field/NumberWithSuffix/AdvisoryList), use-app-store.ts (useAppStore selector for history)
+   298→- Wrote src/components/textile/optimization-view.tsx (NEW): "use client"; props {t: Translation}. State for 11 baseline inputs (garmentType as GarmentType, season as Season, rest as string for NumberWithSuffix). Defaults: tshirt / 5000 / 160 / 0.15 / 4.50 / 0.30 / 2.00 / 0.05 / 15 / all-season / 8. useMemo(optimizeCost({...all inputs}), [all inputs]) → real-time. Layout: header (TrendingDown icon + title + subtitle) over a 5-col grid (lg:grid-cols-5) → LEFT GlassCard lg:col-span-2 "Baseline Setup" with 5-button garment selector (GARMENT_PRESETS labels, aria-pressed), season native select, 9 NumberWithSuffix inputs (pcs/g/m²/kg/$/kg/$/pc/$/kg/$/pc/%/%) in sm:grid-cols-2, and a "Generate Scenarios" button (Sparkles icon) that bumps highlightKey (re-runs ScenarioCard entrance animation) + smooth-scrolls to #opt-scenarios. RIGHT col lg:col-span-3 → "Optimization Scenarios" h3 + sm:grid-cols-3 of 3 ScenarioCard components + an AI Recommendation GlassCard (Award icon, primary tinted border) showing result.recommendation text prominently + 5 StatRows (base/best cost per piece, base/best total, savings when >0). ScenarioCard (internal motion.div entrance anim, index*0.08 stagger delay): GlassCard hover w/ ring-2 ring-primary/40 when isBest; header (scenario letter label + label, risk badge colored Low=emerald/Medium=amber/High=rose with AlertTriangle, "Recommended" primary badge when isBest with CheckCircle2); big "$X.XX" cost/piece in bordered box; savings block (Baseline for A; emerald + ArrowDown "$X (Y%)" when savingsPositive; rose + ArrowUp "+$X (Y%)" otherwise); 5 StatRows (Total/Fabric/GSM/Cost per kg/Consumption); Quality block (5 lucide Stars — fill-amber-400 for i<qualityScore, muted for rest — + qualityImpact text); Changes list (bullets with primary dot, mt-auto pushes to bottom). Imports used: motion + 8 lucide icons (TrendingDown/Star/AlertTriangle/CheckCircle2/Sparkles/ArrowDown/ArrowUp/Award), GARMENT_PRESETS/formatNumber/GarmentType, optimizeCost/OptimizationScenario/RiskLevel, Season, GlassCard/StatRow/Field/NumberWithSuffix, Translation, cn. No unused imports.
+   299→- Wrote src/components/textile/simulation-view.tsx (NEW): "use client"; props {t: Translation}. On mount (well, useMemo) reads useAppStore((s)=>s.history), finds first entry where calculator === "cost", maps its metrics → baseline {costPerPiece=m.fobPerPiece ?? m.costPerPiece, totalCost, totalProfit, totalFabric, consumptionKg, gsm, wastagePercent, quantity, fabricCostPerKg, profitMarginPercent=m.profitMarginPercent ?? m.marginPct, labourCostPerPiece} with DEFAULT_BASELINE fallbacks (2.03 / 10156.25 / 1523.44 / 1312.5 / 0.25 / 160 / 5 / 5000 / 4.50 / 15 / 0.30). State: selectedField (default "gsm"), deltaPercent (default 10). FIELD_OPTIONS array pairs each field key with a labelKey + lucide icon (Scale/AlertTriangle/Package/Coins/Percent/Coins). Layout: header (FlaskConical + title + subtitle) over lg:grid-cols-5 → LEFT col-span-2 stacked: Baseline summary GlassCard (4 StatRows read-only, "auto-loaded from your last cost calculation" hint), Variable chooser GlassCard (grid-cols-2 of 6 active-styled buttons with icon + label), Delta control GlassCard (current delta badge colored emerald/rose/muted, native range slider -30 to +30 accent-primary, -30/0/+30 markers, 6 preset buttons -20/-10/-5/+5/+10/+20). RIGHT col-span-3: "Impact" h3 + sm:grid-cols-3 of 3 ImpactCard (Cost/Fabric/Profit) + Base-vs-New recharts BarChart (GlassCard, h-64, CartesianGrid stroke-border/50, XAxis/YAxis className="text-[10px] fill-muted-foreground" with k-formatting on YAxis, Tooltip with var(--popover)/var(--border) inline contentStyle + formatNumber formatter, Base bar muted-foreground 45% opacity, New bar var(--chart-1)) + AdvisoryList verdict banner (severity success/warning/info based on costDelta sign). ImpactCard (internal motion.div): label / base value (sm) / new value (lg bold) / delta row with ArrowUp/ArrowDown + colored delta (emerald if good, rose if bad, muted if zero — good/bad flipped by positiveIsBad prop: cost & fabric positiveIsBad=true, profit positiveIsBad=false). Imports used: motion + 7 lucide icons (FlaskConical/ArrowDown/ArrowUp/AlertTriangle/Scale/Coins/Package/Percent), recharts (BarChart/Bar/XAxis/YAxis/CartesianGrid/Tooltip/ResponsiveContainer), simulateWhatIf/SimulationChange, formatNumber, useAppStore, Advisory type, GlassCard/StatRow/AdvisoryList, Translation, cn. No unused imports.
+   300→
+   301→Stage Summary:
+   302→- Files produced: src/components/textile/optimization-view.tsx (~380 lines), src/components/textile/simulation-view.tsx (~370 lines).
+   303→- Prop signatures: OptimizationView({ t: Translation }) and SimulationView({ t: Translation }) — both store-direct (no data callbacks); SimulationView reads last cost calc from useAppStore history internally.
+   304→- Decisions: (1) All primitives sourced from primitives.tsx (GlassCard/StatRow/Field/NumberWithSuffix/AdvisoryList) — no local re-definitions, no PrimaryResult import in either file since the impact/scenario cards use custom big-number boxes that better fit the multi-metric layout. (2) Optimization is fully real-time (useMemo on all 11 inputs); the "Generate Scenarios" button is a visual anchor that smooth-scrolls to #opt-scenarios + bumps highlightKey to re-trigger the ScenarioCard entrance animation (motion.div keyed by `${scn.id}-${highlightKey}`). (3) Risk colors strictly follow spec: Low=emerald, Medium=amber, High=rose. Savings/increases: emerald (down arrow) / rose (up arrow). (4) Quality score rendered as 5 lucide Stars (fill-amber-400 for i<qualityScore). (5) Simulation baseline auto-loads from the most recent "cost" entry's metrics via useAppStore selector; falls back to DEFAULT_BASELINE constants for any missing metric key (cost-calculator only saves fobPerPiece/costPerPiece/totalCost/totalProfit/marginPct, so most numeric baseline fields use defaults — acceptable per spec). (6) Delta control uses native HTML range input (accent-primary, h-2 track, -30 to +30) plus 6 preset buttons (-20/-10/-5/+5/+10/+20) for fast touch selection. (7) Chart uses recharts BarChart with Base (muted-foreground, 45% opacity) vs New (var(--chart-1) amber) bars per impact category; YAxis tickFormatter collapses 1000+ values to "Xk" notation; tooltip contentStyle uses CSS vars (var(--popover)/var(--border)/var(--popover-foreground)) so it adapts to light/dark/high-contrast themes. (8) Verdict is rendered as an AdvisoryList with a single Advisory whose severity is derived from costDelta sign (success when negative, warning when positive, info when zero) — reuses the existing animated banner pattern. (9) ImpactCard uses a positiveIsBad prop so cost & fabric deltas render red-when-up/green-when-down while profit inverts — matches merchandiser mental model. (10) All interactive elements use h-11 touch targets; responsive grids throughout (grid-cols-2 → sm:grid-cols-3 / sm:grid-cols-5 for scenarios, sm:grid-cols-2 for inputs, sm:grid-cols-3 for impact cards). No blue/indigo colors used. TypeScript strict-compatible. No lint run per instructions.
+   305→
+   306→---
+   307→Task ID: v3-final
+   308→Agent: main
+   309→Task: Assemble V3 main page (split-pane + AI side panel + command palette + all views), fix assistant import bug, verify end-to-end.
+   310→
+   311→Work Log:
+   312→- Rewrote src/app/page.tsx: added 5 new V3 views (production, optimization, simulation, fabric-db, erp-export) + AI assistant side panel (animated 384px desktop aside / mobile bottom Sheet) + Command palette (Ctrl/Cmd+K) + new nav items + ERP export view. Kept V2 calculators/comparison/history. Lazy-loaded all views except AiAssistantPanel + CommandPalette (always-available). AnimatePresence page transitions.
+   313→- Built src/components/textile/erp-export-view.tsx: 5 PDF report cards (Production Sheet, Cost Breakdown, Fabric Order, Yarn Requirement, Profit Analysis) using export-erp.ts, driven by saved history (auto-detects last cost/consumption/gsm/yarn entry). Source-data summary card.
+   314→- FIXED critical bug in src/app/api/assistant/route.ts: `recommendFabrics` was imported from ai-engine but is exported from fabric-db → caused 500 "Export recommendFabrics doesn't exist". Moved to correct import. Assistant API now returns 200 with real LLM responses.
+   315→- Removed duplicate assistant panel headers (panel has its own; page now just adds an absolute close button).
+   316→
+   317→Verification (Agent Browser):
+   318→- Dashboard: V3 sections render — Cost Efficiency Score (animated ring, "Excellent"), Profit Margin Estimator, Fabric Waste Tracking, Predictive Suggestions ("No alerts — metrics healthy"), KPIs update real-time (3 today, most-used Cost) ✓
+   319→- AI Assistant: opened via Sparkles toggle, typed "What GSM for summer T-shirt?", LLM returned "160 GSM cotton single jersey for optimal breathability" + "Run in calculator" action button ✓ (source:"llm", intent:"gsm-recommend")
+   320→- Command Palette: Ctrl+K opens, 12 nav items + Actions group, navigated to Cost Optimizer ✓
+   321→- Cost Optimizer: A/B/C scenarios render with savings ($463.59, 6.08%), risk (Low), quality impact, AI recommendation ✓
+   322→- Simulation: +10% GSM → Cost $10,156→$10,719 (+$563, +5.5%), Fabric +131kg, profit impact, verdict ✓
+   323→- Production Planner: 10,000 pcs → 2,625 kg fabric (wastage), 3,088 kg effective (efficiency), $13,897 cost, timeline days ✓
+   324→- Fabric Database: 18 fabrics render with GSM/shrinkage/cost/uses, category filter, search ✓
+   325→- ERP Export: 4/5 Generate buttons enabled after saving calcs, PDF generation toast confirmed ✓
+   326→- Mobile bottom nav (5 items), sticky footer (stuck:true), lint clean (0 errors), dev log: all 200s
+   327→
+   328→Stage Summary:
+   329→- Textile Calc Pro V3 complete & verified. AI-powered Textile Manufacturing OS with: NL assistant (LLM), command palette, cost optimization (A/B/C), simulation (what-if), production planner (size ratios + timeline), fabric intelligence DB (18 fabrics), V3 analytics (efficiency score + predictive suggestions), ERP export (5 PDF reports). All math correct, all features browser-verified.
+   330→
+   331→---
+   332→Task ID: layout-fix-all
+   333→Agent: frontend-styling-expert
+   334→Task: Fix all layout problems from every part of the Textile Calculator app
+   335→
+   336→Work Log:
+   337→- Read worklog.md and inspected all 17 modified files (primitives, calculator-shell, page.tsx, production-planner, ai-assistant-panel, analytics-dashboard, optimization-view, simulation-view, fabric-database-view, history-panel, comparison-view, erp-export-view, all 5 calculators) to map every grid/flex/text-overflow pattern in the app
+   338→- primitives.tsx — PrimaryResult: switched fixed `text-3xl` to container-query responsive sizing (`text-xl @[120px]:text-2xl @[180px]:text-3xl`) via `@container` on the button; value uses `whitespace-nowrap + min-w-0` so numbers stay on one line and shrink gracefully instead of breaking char-by-char (fixed overlap on narrow AI-panel layout); added `min-h-[88px]` for consistent card height; unit gets `shrink-0 whitespace-nowrap`; copy icon stays anchored right with `ml-auto shrink-0`
+   339→- primitives.tsx — StatCard: changed to `flex h-full flex-col p-4` so all KPI cards stretch to equal height in any grid; value text now responsive `text-xl sm:text-2xl`; label `truncate` + value `min-w-0 truncate` to avoid horizontal overflow
+   340→- primitives.tsx — StatRow: wrapped value in inner `truncate` span so long numeric values (currency etc.) ellipsis cleanly without breaking layout; unit `shrink-0 whitespace-nowrap`
+   341→- primitives.tsx — Field: added `min-w-0` wrapper so children can shrink inside flex/grid parents
+   342→- primitives.tsx — NumberWithUnit / NumberWithSuffix: added `min-w-0` to input + `w-auto min-w-[3rem]` to suffix badge so '$/kg', 'g/m²' etc. don't overflow on narrow containers
+   343→- production-planner.tsx — removed duplicate `max-w-6xl` (page.tsx already wraps in `max-w-6xl`); added `min-w-0` everywhere; size ratio editor grid changed from fixed `grid-cols-[1fr_80px_120px_40px]` to `grid-cols-[minmax(0,1fr)_minmax(0,70px)_minmax(0,100px)_36px]` so columns can shrink; header row uses `text-[11px]` + `truncate` to prevent "FABRIC (KG)" header truncation; result grid changed `sm:grid-cols-3` → `grid-cols-1 sm:grid-cols-3`; size breakdown table wrapped in `overflow-x-auto`
+   344→- ai-assistant-panel.tsx — header subtitle `truncate`; messages container `min-w-0`; message bubble `min-w-0 max-w-[85%]` so bubbles never overflow; suggestion chips wrap text in `break-words` span; input `min-w-0 flex-1`; "Powered by AI" footer `break-words`
+   345→- page.tsx — added `min-w-0` to `<main>` (so children grids can shrink when 384px AI panel opens); kept `min-h-0` for overflow-y-auto to work; added `min-w-0` to AI assistant `motion.aside` inner div; sidebar nav button label now `min-w-0 truncate`; history count badge `shrink-0`; main content wrapper `w-full max-w-6xl`
+   346→- analytics-dashboard.tsx — removed redundant `max-w-6xl` (page wraps already); all grids (KPI row, profitability row, cost insights, quick actions) get `min-w-0`; quick-action buttons get `w-full`, `min-w-0` on inner text spans, `truncate` on subtitle, `shrink-0` on icon + arrow
+   347→- optimization-view.tsx — added `min-w-0` to header, all grids, scenario cards container; scenarios grid `grid-cols-1 sm:grid-cols-3`
+   348→- simulation-view.tsx — added `min-w-0` to header, setup + impact columns, impact cards grid `grid-cols-1 sm:grid-cols-3`
+   349→- fabric-database-view.tsx — removed redundant `max-w-6xl`; added `min-w-0` everywhere; AI recommendations list `min-w-0 truncate` on fabric name
+   350→- calculator-shell.tsx — removed redundant `max-w-5xl`; header `min-w-0 truncate`; both Input and Result GlassCards `min-w-0`; outer grid `min-w-0`
+   351→- gsm-calculator.tsx — shape selector buttons `min-w-0 flex-1`; numeric grid `min-w-0`
+   352→- consumption-calculator.tsx — garment type buttons `min-w-0 px-2`; numeric grids `min-w-0`; details wrapper `min-w-0`
+   353→- fabric-weight-calculator.tsx — shape buttons `min-w-0 flex-1`; numeric grid `min-w-0`
+   354→- yarn-count-converter.tsx — feel card + spinner note `min-w-0`; input fields `min-w-0`; numeric value `whitespace-nowrap`
+   355→- cost-calculator.tsx — cost stack breakdown rows get `min-w-0 truncate` on labels and `shrink-0` on values; all numeric grids `min-w-0`
+   356→- history-panel.tsx — removed redundant `max-w-5xl`; header `min-w-0 truncate`; filters GlassCard `min-w-0`; ScrollArea `min-w-0`; each row gets `min-w-0`; detail grid `min-w-0` with truncate on labels + shrink-0 on values
+   357→- comparison-view.tsx — removed redundant `max-w-5xl`; header `min-w-0`; slots grid `grid-cols-1 sm:grid-cols-3`; comparison table wrapped in `overflow-x-auto`
+   358→- erp-export-view.tsx — removed redundant `max-w-5xl`; header `min-w-0 truncate`; reports grid `grid-cols-1 sm:grid-cols-2 lg:grid-cols-3`; source stats `min-w-0 truncate` + `break-words`
+   359→- Fixed JSX comment syntax break in history-panel.tsx (a MultiEdit operation had stripped a `}` from a separator comment, causing eslint parse error)
+   360→- Ran `bun run lint` — passes with 0 errors (pre-existing TypeScript errors in unrelated files re: CalculatorId 'production' missing from Record maps were NOT introduced by this task and not in scope)
+   361→- Browser verification with agent-browser + VLM (z-ai vision):
+   362→  - Dashboard: KPI cards consistent height, 5 quick-action buttons visible and aligned, no overflow
+   363→  - Production Planner + AI panel open: 3 summary cards (Total Fabric Wastage=2,625, Effective Fabric=3,088.2, Fabric Cost=$13,897) each on a single line, fully visible — no overlap, no truncation, no char-by-char breaking
+   364→  - AI assistant panel: greeting fully visible, suggestion chips show full questions, input bar visible, "Powered by AI" footer visible — no clipping
+   365→  - Cost calculator: 3 result cards (FOB, Cost/Piece, Profit) without overlap or truncation; cost stack breakdown readable
+   366→  - Optimization: 3 scenario cards (A/B/C) not overlapping; AI recommendation banner readable; 5 garment type buttons sized properly
+   367→  - Simulation: 3 impact cards consistent size; chart readable; baseline summary readable
+   368→  - Fabric Database: list visible, detail panel visible, filters readable, no overflow/truncation
+   369→  - ERP Export: 5 report cards consistent size in 3-2 grid
+   370→  - History: empty state centered, filter bar readable
+   371→  - Comparison: 2 empty slots A/B side-by-side and consistent
+   372→  - Mobile (390x844): bottom nav with 5 items visible; content readable, no horizontal scroll
+   373→  - Sticky desktop footer pinned to bottom of viewport, visible
+   374→  - Console: no errors
+   375→
+   376→Stage Summary:
+   377→- 17 files changed, all purely layout/styling (no calculation, i18n, theme, route, or behavior changes)
+   378→- Lint: PASS (0 errors)
+   379→- Browser-verified clean on dashboard, production planner + AI panel (the originally-reported broken view), cost calc, optimization, simulation, fabric DB, ERP export, history, comparison, mobile responsive, sticky footer
+   380→- Key technique: Tailwind 4 `@container` queries on PrimaryResult card so the value font scales by *card width* (not viewport), eliminating the overlap-when-AI-panel-opens problem at its root — the value text shrinks automatically when its container shrinks, no matter the viewport
+   381→- Key technique: `min-w-0` added to every grid/flex child so children can actually shrink below their intrinsic content width (the #1 cause of overflow in responsive layouts); paired with `truncate` / `whitespace-nowrap` / `shrink-0` on the right elements
+   382→- Key technique: removed duplicate `max-w-*` wrappers (production-planner, analytics-dashboard, fabric-database-view, calculator-shell, history-panel, comparison-view, erp-export-view) — the outer page.tsx `max-w-6xl` already constrains the width
+   383→- Files changed: src/components/textile/{primitives,production-planner,ai-assistant-panel,analytics-dashboard,optimization-view,simulation-view,fabric-database-view,calculator-shell,history-panel,comparison-view,erp-export-view}.tsx + src/components/textile/calculators/{gsm,consumption,fabric-weight,cost,yarn-count-converter}.tsx + src/app/page.tsx
+   384→
+   385→---
+   386→Task ID: bugfix-all
+   387→Agent: main
+   388→Task: Find and fix all remaining errors and bugs across the entire Textile Calculator app
+   389→
+   390→Work Log:
+   391→- Ran `npx tsc --noEmit` to find TypeScript errors invisible to ESLint
+   392→- Found 7 real bugs (6 crash-class + 1 i18n) and fixed all:
+   393→
+   394→1. CalculatorId maps missing `production` key (would crash at runtime when a production entry hits history/comparison/analytics):
+   395→   - src/components/textile/comparison-picker.tsx — added `production: "PROD"` to CALCULATOR_BADGE_LABEL
+   396→   - src/components/textile/comparison-view.tsx — added `production: "PROD"` to CALCULATOR_BADGE_LABEL
+   397→   - src/components/textile/history-panel.tsx — added `production` to CALC_ICON (Factory icon), CALC_LABEL_KEY, CALC_ACCENT (primary color), FILTER_OPTIONS; imported Factory from lucide-react
+   398→   - src/lib/textile/analytics.ts — added `production: "Production"` to CALC_LABELS
+   399→
+   400→2. API assistant route bugs (src/app/api/assistant/route.ts):
+   401→   - System prompt was sent with `role: "assistant"` instead of `role: "system"` — semantically wrong, confused the LLM
+   402→   - `messages` array had TS type error (mixed role types from spread)
+   403→   - Fixed: imported `type ChatMessage` from z-ai-web-dev-sdk, explicitly typed messages as `ChatMessage[]`, changed system prompt role to `"system"`
+   404→
+   405→3. Bengali i18n missing V3 keys (src/lib/i18n/translations.ts):
+   406→   - bn.nav was missing: production, optimization, simulation, fabricDb
+   407→   - bn.common was missing: commandPalette, searchOrType, openAssistant, runOptimization, runSimulation, erpExport
+   408→   - Added all Bengali translations so sidebar/header shows proper Bengali instead of English fallback
+   409→
+   410→Verification (Agent Browser + curl + VLM):
+   411→- npx tsc --noEmit: 0 errors in src/ (only pre-existing errors in examples/ and skills/ which are out of scope)
+   412→- bun run lint: 0 errors
+   413→- Dashboard: 0 console errors, 0 page errors
+   414→- GSM calc: save works, 0 errors
+   415→- Cost calc: save works, 0 errors (the 0.30000001192092896 in snapshot was valueAsNumber float repr, displayed value is clean "0.30")
+   416→- Production Planner: loads clean, 0 errors
+   417→- History: shows all 6 filter buttons including Production Planner, 0 errors
+   418→- ERP Export: all 5 Generate buttons work, 0 errors
+   419→- AI Assistant: curl POST /api/assistant returns 200 in ~1s with real LLM response (source:"llm"), intent:"gsm-recommend", suggestedAction included; browser query "How much fabric for 10000 T-shirts?" got real LLM response with numbers
+   420→- Optimization, Simulation, Fabric DB, Comparison: all load with 0 errors
+   421→- Bengali language: all nav labels now show Bengali (প্রোডাকশন প্ল্যানার, খরচ অপ্টিমাইজার, সিমুলেশন, ফ্যাব্রিক ডেটাবেস, ইআরপি প্যাকেজ এক্সপোর্ট)
+   422→- Dark/light theme toggle: works
+   423→- Dev log: POST /api/assistant 200 in 1075ms, no 500s, no crashes
+   424→
+   425→Stage Summary:
+   426→- 7 bugs fixed across 6 files. All crash-class TypeScript errors resolved (Record<CalculatorId, X> maps now include production). AI assistant system prompt role corrected. Bengali i18n complete for all V3 nav + common keys. App is now production-stable: 0 TypeScript errors, 0 lint errors, 0 runtime errors across all 13 views + AI assistant + i18n + theme.
+   427→
+   428→---
+   429→Task ID: layout-fix-every-box
+   430→Agent: main
+   431→Task: Find and fix ALL remaining layout problems in every box and every part
+   432→
+   433→Work Log:
+   434→- Systematically screenshotted all 13 views (desktop 1440px + mobile 390px) = 21 screenshots
+   435→- Ran programmatic overflow detection (scrollWidth > clientWidth) on every view to find REAL issues
+   436→- Found and fixed 3 root-cause layout bugs in shared primitives:
+   437→
+   438→1. StatRow (primitives.tsx) — label/value spans were inline <span> elements; `truncate` (which needs overflow:hidden) doesn't work on inline elements. Fixed: changed to `block` display, label gets `shrink-0`, value gets `min-w-0 truncate text-right`, container gets `overflow-hidden`. This fixed overflow in optimization scenario cards (fabric names like "TC Blend Jersey (65/35)" were overflowing 162px cards).
+   439→
+   440→2. PrimaryResult (primitives.tsx) — value had `whitespace-nowrap` preventing shrink; text-3xl at 120px card width caused "3,088.2" to overflow. Fixed: removed `whitespace-nowrap`, added `block min-w-0 truncate`, made text size fully responsive via container queries (`text-base @[140px]:text-lg @[180px]:text-xl @[220px]:text-2xl @[280px]:text-3xl`), padding responsive (`p-3 @[140px]:p-4`), gap responsive (`gap-1 @[140px]:gap-1.5`), copy icon hidden below 180px. Now "3,088.2 kg" fits in 112px card width.
+   441→
+   442→3. Quick action buttons (analytics-dashboard.tsx) — Button base class has `whitespace-nowrap` preventing text wrap; title/subtitle spans were inline without `block truncate`. Fixed: added `whitespace-normal min-w-0` to Button, made title/subtitle spans `block w-full truncate text-left`, inner container `flex-1 overflow-hidden`. All 5 buttons now truncate cleanly in 5-column grid.
+   443→
+   444→Verification (programmatic + VLM):
+   445→- Desktop (1440px): all 13 views CLEAN (0 real overflow elements)
+   446→- Mobile (390px): all 8 tested views CLEAN (0 elements beyond viewport)
+   447→- Production Planner + AI panel open (112px cards): all 3 PrimaryResult cards fit perfectly (valSW === valCW for all)
+   448→- VLM visual audit: dashboard, production, production+AI, optimization, cost — all CLEAN
+   449→- npx tsc --noEmit: 0 errors in src/
+   450→- bun run lint: 0 errors
+   451→
+   452→Stage Summary:
+   453→- 3 root-cause fixes in shared primitives (StatRow, PrimaryResult, quick action buttons) resolved overflow across ALL views. The key insight: `truncate` class requires `display: block` (not inline span) for overflow:hidden to work. All 13 views + mobile now pass programmatic overflow check AND VLM visual audit.
+   454→
+   455→---
+   456→Task ID: fix-ai-panel-layout
+   457→Agent: main
+   458→Task: Fix layout errors in all tools when AI assistant panel is opened
+   459→
+   460→Work Log:
+   461→- Root cause: All CSS breakpoints (lg:, sm:) are viewport-based (1440px), but when the 384px AI panel opens, the actual content area shrinks from ~1088px to ~736px. Viewport breakpoints don't adapt → grids stay multi-column even when too narrow → overflow.
+   462→- Solution: Added `@container` to the main content wrapper in page.tsx, then converted ALL viewport breakpoints (lg:, sm:) to container queries (@[Npx]:) in every view so layouts adapt to actual content width, not viewport width.
+   463→
+   464→Files changed:
+   465→1. src/app/page.tsx — Added `@container` to main content wrapper div
+   466→2. src/components/textile/calculator-shell.tsx — lg:grid-cols-5 → @[750px]:grid-cols-5; lg:col-span-3/2 → @[750px]:col-span-3/2 (stacks inputs/results when AI panel opens)
+   467→3. src/components/textile/calculators/consumption-calculator.tsx — sm:grid-cols-5 → @[400px]:grid-cols-5; sm:grid-cols-2 lg:grid-cols-3 → grid-cols-1 @[500px]:grid-cols-2 @[800px]:grid-cols-3; lg:grid-cols-4 → grid-cols-2 @[400px]:grid-cols-4
+   468→4. src/components/textile/calculators/gsm-calculator.tsx — sm:grid-cols-2 → grid-cols-1 @[450px]:grid-cols-2
+   469→5. src/components/textile/calculators/cost-calculator.tsx — sm:grid-cols-2 → grid-cols-1 @[450px]:grid-cols-2 (2 instances)
+   470→6. src/components/textile/calculators/fabric-weight-calculator.tsx — sm:grid-cols-2 → grid-cols-1 @[450px]:grid-cols-2
+   471→7. src/components/textile/calculators/yarn-count-converter.tsx — sm:grid-cols-2 → grid-cols-1 @[450px]:grid-cols-2
+   472→8. src/components/textile/optimization-view.tsx — lg:grid-cols-5 → @[750px]:grid-cols-5; lg:col-span-2/3 → @[750px]:col-span-2/3; sm:grid-cols-5 → @[400px]:grid-cols-5; sm:grid-cols-2 → @[450px]:grid-cols-2; sm:grid-cols-3 → @[500px]:grid-cols-3; scenario card header: added overflow-hidden + truncate on label/title
+   473→9. src/components/textile/simulation-view.tsx — lg:grid-cols-5 → @[750px]:grid-cols-5; lg:col-span-2/3 → @[750px]:col-span-2/3; sm:grid-cols-3 → @[500px]:grid-cols-3
+   474→10. src/components/textile/production-planner.tsx — lg:grid-cols-2 → @[750px]:grid-cols-2; sm:grid-cols-2 → grid-cols-1 @[450px]:grid-cols-2; sm:grid-cols-3 → @[500px]:grid-cols-3
+   475→11. src/components/textile/fabric-database-view.tsx — lg:grid-cols-3 → @[750px]:grid-cols-3; lg:col-span-2/1 → @[750px]:col-span-2/1
+   476→12. src/components/textile/analytics-dashboard.tsx — sm:grid-cols-2 lg:grid-cols-4 → grid-cols-1 @[400px]:grid-cols-2 @[700px]:grid-cols-4; sm:grid-cols-2 lg:grid-cols-3 → grid-cols-1 @[400px]:grid-cols-2 @[700px]:grid-cols-3; lg:grid-cols-3 → grid-cols-1 @[700px]:grid-cols-3; lg:col-span-1/2 → @[700px]:col-span-1/2; sm:grid-cols-2 lg:grid-cols-5 → grid-cols-1 @[400px]:grid-cols-2 @[700px]:grid-cols-5; efficiency score: added overflow-hidden + truncate + line-clamp-2
+   477→13. src/components/textile/erp-export-view.tsx — sm:grid-cols-2 lg:grid-cols-3 → grid-cols-1 @[400px]:grid-cols-2 @[700px]:grid-cols-3; sm:grid-cols-2 lg:grid-cols-4 → grid-cols-1 @[400px]:grid-cols-2 @[600px]:grid-cols-4
+   478→14. src/components/textile/comparison-view.tsx — sm:grid-cols-2 → grid-cols-1 @[450px]:grid-cols-2
+   479→15. src/components/textile/history-panel.tsx — sm:grid-cols-2 → grid-cols-1 @[450px]:grid-cols-2 (2 instances)
+   480→16. src/components/textile/primitives.tsx — NumberWithSuffix: added @container + overflow-hidden, suffix min-w reduced to 2.25rem on narrow, padding/text responsive via @[120px]; NumberWithUnit: same treatment, select width responsive w-16 → @[120px]:w-20
+   481→
+   482→Verification:
+   483→- All 13 views tested WITH AI panel open: 0 overflow issues (programmatic scrollWidth > clientWidth check)
+   484→- VLM visual audit: dashboard, production, optimization, consumption with AI panel — all CLEAN
+   485→- npx tsc --noEmit: 0 errors in src/
+   486→- bun run lint: 0 errors
+   487→
+   488→Stage Summary:
+   489→- Root cause was viewport-based CSS breakpoints (lg:, sm:) not adapting when AI panel shrunk the content area. Fixed by converting ALL layout breakpoints across 16 files to CSS container queries (@[Npx]:) relative to the main content wrapper. Now when the AI panel opens, layouts automatically stack/simplify to fit the narrower content area. Every view verified clean with AI panel open.
+   490→
+   491→---
+   492→Task ID: fix-scenario-card-clarity
+   493→Agent: main
+   494→Task: Fix unclear/truncated scenario cards in Cost Optimizer — change layout so all text is readable
+   495→
+   496→Work Log:
+   497→- User reported scenario cards in Cost Optimizer were "not clearly understandable" — VLM analysis confirmed: labels truncated ("A — CUR..."), fabric names truncated ("Cotton Pi..."), consumption values truncated ("0 ... kg")
+   498→- Root cause: 3-column grid at @[500px] made cards too narrow (~178px content), and StatRow's truncate class cut off text
+   499→- Fix (ONLY touched optimization-view.tsx scenario cards, nothing else):
+   500→  1. Changed grid breakpoint: @[500px]:grid-cols-3 → @[450px]:grid-cols-2 @[800px]:grid-cols-3 (cards stack to 2 cols at medium width, 3 cols only when wide enough)
+   501→  2. Scenario header label: `truncate` → `break-words` (wraps to multiple lines instead of cutting off)
+   502→  3. Scenario header title: `truncate` → `break-words leading-tight` (wraps instead of cutting)
+   503→  4. Replaced 5 StatRows with custom layout:
+   504→     - Total/Cost-per-kg/Consumption: inline flex with `shrink-0` on both label and value (no truncation)
+   505→     - Fabric name: stacked layout (label above, full fabric name below with `break-words`) — so "Cotton Piqué Jersey" wraps fully
+   506→     - GSM/Consumption: unit shown as smaller text after value
+   507→  5. Removed `overflow-hidden` from header container so text can wrap freely
+   508→
+   509→Verification (VLM):
+   510→- Card A: "A — CURRENT BASELINE" fully visible, fabric "Cotton Piqué" fully visible, consumption "0.15 kg" fully visible
+   511→- Card B: "B — OPTIMIZED" fully visible, fabric fully visible, consumption "0.15 kg" fully visible  
+   512→- Card C: "C — PREMIUM" fully visible, fabric "Cotton-Lycra Jersey (2%)" fully visible, consumption "0.1575 kg" fully visible
+   513→- All stat values ($1.52, $7,618.75, 160 g/m², $4.5/kg, etc.) clearly legible
+   514→- Lint: clean (0 errors)
+   515→
+   516→Stage Summary:
+   517→- Scenario cards now show full text without any truncation. Labels wrap instead of being cut off, fabric names display completely, and all numeric values are fully visible. Only optimization-view.tsx was modified — no other files touched.
+   518→
