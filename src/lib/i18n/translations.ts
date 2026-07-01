@@ -17,6 +17,18 @@ export const translations = {
   en: {
     appName: "TEXULATOR",
     appTagline: "Industrial Textile ERP-lite",
+    about: {
+      title: "About TEXULATOR",
+      description: "TEXULATOR is an AI-powered textile engineering toolkit designed to simplify calculations, costing, production planning, AI assistance, and manufacturing insights. It empowers textile professionals and students to make faster, more accurate, and informed decisions.",
+      developedBy: "Developed By",
+      developerName: "Md. Siam Hossain (Mridha)",
+      developerRole: "Textile Engineer",
+      developerInstitution: "Jamalpur Textile Engineering College (JTEC), Jamalpur",
+      contact: "Contact",
+      emailLabel: "Email",
+      emailAddress: "siamahmed5035@gmail.com",
+      version: "TEXULATOR v3.0 · ISO 3801 · ASTM D1059",
+    },
     nav: {
       overview: "Dashboard",
       gsm: "GSM Calculator",
@@ -373,6 +385,18 @@ export const translations = {
   bn: {
     appName: "টেক্সুলেটর",
     appTagline: "শিল্পমান টেক্সটাইল ইআরপি-লাইট",
+    about: {
+      title: "টেক্সুলেটর সম্পর্কে",
+      description: "টেক্সুলেটর একটি এআই-চালিত টেক্সটাইল ইঞ্জিনিয়ারিং টুলকিট যা গণনা, খরচ নিরূপণ, উৎপাদন পরিকল্পনা, এআই সহায়তা এবং উৎপাদন অন্তর্দৃষ্টি সহজ করতে ডিজাইন করা হয়েছে। এটি টেক্সটাইল পেশাদার এবং শিক্ষার্থীদের দ্রুত, আরও নিখুঁত এবং জ্ঞাত সিদ্ধান্ত নিতে সক্ষম করে।",
+      developedBy: "উন্নয়নকারী",
+      developerName: "মোঃ সিয়াম হোসেন (মৃধা)",
+      developerRole: "টেক্সটাইল ইঞ্জিনিয়ার",
+      developerInstitution: "জামালপুর টেক্সটাইল ইঞ্জিনিয়ারিং কলেজ (JTEC), জামালপুর",
+      contact: "যোগাযোগ",
+      emailLabel: "ইমেইল",
+      emailAddress: "siamahmed5035@gmail.com",
+      version: "টেক্সুলেটর v3.0 · ISO 3801 · ASTM D1059",
+    },
     nav: {
       overview: "ড্যাশবোর্ড",
       gsm: "জিএসএম ক্যালকুলেটর",

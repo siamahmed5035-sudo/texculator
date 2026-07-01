@@ -27,6 +27,7 @@ import {
   FileDown,
   Command as CommandIcon,
   Bot,
+  Info,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger, SheetTitle, SheetDescription } from "@/components/ui/sheet";
@@ -75,6 +76,7 @@ const SimulationView = dynamic(
 import { AiAssistantPanel } from "@/components/textile/ai-assistant-panel";
 import { CommandPalette } from "@/components/textile/command-palette";
 import { SettingsDialog } from "@/components/textile/settings-dialog";
+import { AboutDialog } from "@/components/textile/about-dialog";
 import type { LlmSettings } from "@/lib/textile/llm-providers";
 
 type View =
@@ -128,6 +130,7 @@ export default function Home() {
   const [assistantOpen, setAssistantOpen] = React.useState(false);
   const [commandOpen, setCommandOpen] = React.useState(false);
   const [settingsOpen, setSettingsOpen] = React.useState(false);
+  const [aboutOpen, setAboutOpen] = React.useState(false);
   const isMobile = useIsMobile();
 
   React.useEffect(() => setMounted(true), []);
@@ -270,6 +273,9 @@ export default function Home() {
         onSave={handleSaveLlm}
       />
 
+      {/* About dialog */}
+      <AboutDialog open={aboutOpen} onOpenChange={setAboutOpen} t={t} />
+
       {/* Header */}
       <header className="sticky top-0 z-40 flex h-14 items-center gap-2 border-b bg-background/80 px-3 backdrop-blur no-print sm:px-4">
         <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
@@ -292,6 +298,10 @@ export default function Home() {
               onOpenSettings={() => {
                 setMobileOpen(false);
                 setSettingsOpen(true);
+              }}
+              onOpenAbout={() => {
+                setMobileOpen(false);
+                setAboutOpen(true);
               }}
             />
           </SheetContent>
@@ -401,6 +411,7 @@ export default function Home() {
           collapsed={sidebarCollapsed}
           historyCount={history.length}
           onOpenSettings={() => setSettingsOpen(true)}
+          onOpenAbout={() => setAboutOpen(true)}
         />
 
         {/* Main content (resizes when assistant open) */}
@@ -500,6 +511,7 @@ function DesktopSidebar({
   collapsed,
   historyCount,
   onOpenSettings,
+  onOpenAbout,
 }: {
   t: ReturnType<typeof useLanguage>["t"];
   view: View;
@@ -509,6 +521,7 @@ function DesktopSidebar({
   collapsed: boolean;
   historyCount: number;
   onOpenSettings: () => void;
+  onOpenAbout: () => void;
 }) {
   return (
     <aside
@@ -534,7 +547,7 @@ function DesktopSidebar({
         <NavGroup label={t.groups.tools} items={toolItems} view={view} onNavigate={onNavigate} collapsed={collapsed} historyCount={historyCount} />
       </nav>
 
-      {/* AI Settings button */}
+      {/* AI Settings + About buttons */}
       <div className="border-t p-2">
         <button
           type="button"
@@ -549,6 +562,20 @@ function DesktopSidebar({
             <Bot className="size-4" />
           </span>
           {!collapsed && <span className="min-w-0 truncate">AI Settings</span>}
+        </button>
+        <button
+          type="button"
+          onClick={onOpenAbout}
+          aria-label="About TEXULATOR"
+          className={cn(
+            "group relative flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
+            collapsed && "justify-center px-0"
+          )}
+        >
+          <span className="shrink-0 text-primary">
+            <Info className="size-4" />
+          </span>
+          {!collapsed && <span className="min-w-0 truncate">About</span>}
         </button>
       </div>
 
@@ -647,6 +674,7 @@ function MobileNav({
   toolItems,
   historyCount,
   onOpenSettings,
+  onOpenAbout,
 }: {
   t: ReturnType<typeof useLanguage>["t"];
   view: View;
@@ -655,6 +683,7 @@ function MobileNav({
   toolItems: NavItem[];
   historyCount: number;
   onOpenSettings: () => void;
+  onOpenAbout: () => void;
 }) {
   return (
     <div className="flex h-full flex-col">
@@ -671,7 +700,7 @@ function MobileNav({
         <NavGroup label={t.groups.calculators} items={calcItems} view={view} onNavigate={onNavigate} collapsed={false} historyCount={historyCount} />
         <NavGroup label={t.groups.tools} items={toolItems} view={view} onNavigate={onNavigate} collapsed={false} historyCount={historyCount} />
       </nav>
-      <div className="border-t p-2">
+      <div className="space-y-1 border-t p-2">
         <button
           type="button"
           onClick={onOpenSettings}
@@ -682,6 +711,17 @@ function MobileNav({
             <Bot className="size-4" />
           </span>
           <span className="min-w-0 truncate">AI Settings</span>
+        </button>
+        <button
+          type="button"
+          onClick={onOpenAbout}
+          aria-label="About TEXULATOR"
+          className="flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+        >
+          <span className="shrink-0 text-primary">
+            <Info className="size-4" />
+          </span>
+          <span className="min-w-0 truncate">About</span>
         </button>
       </div>
     </div>
