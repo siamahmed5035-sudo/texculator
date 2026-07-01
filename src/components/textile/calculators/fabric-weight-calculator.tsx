@@ -146,14 +146,11 @@ export function FabricWeightCalculator({ t, onSave }: Props) {
         { label: c.resultWeight, value: formatNumber(result.totalWeight), unit: outputUnit },
         { label: `${cm.weight} (g)`, value: formatNumber(result.totalGrams), unit: "g" },
         { label: cm.area, value: formatNumber(result.areaM2), unit: "m²" },
-        ...(result.layers > 1
-          ? [
-              { label: cm.layers, value: formatNumber(result.layers), unit: "" },
-              { label: cm.weighedArea, value: formatNumber(result.totalAreaM2), unit: "m²" },
-            ]
+        ...(shape === "tubular" && result.circumferenceM > 0
+          ? [{ label: cm.circumference, value: formatNumber(result.circumferenceM), unit: "m" }]
           : []),
         { label: cm.length, value: formatNumber(result.lengthM), unit: "m" },
-        { label: cm.width, value: formatNumber(result.widthM), unit: "m" },
+        { label: shape === "tubular" ? cm.tubeDiameter : cm.width, value: formatNumber(result.widthM), unit: "m" },
       ],
       formula: c.formulaText,
       advisories: advisories.map((a) => ({ title: a.title, message: a.message })),
@@ -169,19 +166,16 @@ export function FabricWeightCalculator({ t, onSave }: Props) {
         [c.resultWeight]: `${formatNumber(result.totalWeight)} ${outputUnit}`,
         [cm.weight]: `${formatNumber(result.totalGrams)} g`,
         [cm.area]: `${formatNumber(result.areaM2)} m²`,
-        ...(result.layers > 1
-          ? {
-              [cm.layers]: formatNumber(result.layers),
-              [cm.weighedArea]: `${formatNumber(result.totalAreaM2)} m²`,
-            }
+        ...(shape === "tubular" && result.circumferenceM > 0
+          ? { [cm.circumference]: `${formatNumber(result.circumferenceM)} m` }
           : {}),
         [cm.length]: `${formatNumber(result.lengthM)} m`,
-        [cm.width]: `${formatNumber(result.widthM)} m`,
+        [shape === "tubular" ? cm.tubeDiameter : cm.width]: `${formatNumber(result.widthM)} m`,
       },
       inputs: {
         [cm.gsm]: `${gsm} g/m²`,
         [cm.length]: `${length} ${lengthUnit}`,
-        [cm.width]: `${width} ${widthUnit}`,
+        [shape === "tubular" ? cm.tubeDiameter : cm.width]: `${width} ${widthUnit}`,
         [c.outputUnit]: outputUnit,
         [cg.fabricShape]:
           shape === "rectangular" ? cg.rectangular : cg.tubular,
@@ -269,18 +263,12 @@ export function FabricWeightCalculator({ t, onSave }: Props) {
               value={formatNumber(result.areaM2)}
               unit="m²"
             />
-            {result.layers > 1 && (
-              <>
-                <StatRow
-                  label={cm.layers}
-                  value={formatNumber(result.layers)}
-                />
-                <StatRow
-                  label={cm.weighedArea}
-                  value={formatNumber(result.totalAreaM2)}
-                  unit="m²"
-                />
-              </>
+            {shape === "tubular" && result.circumferenceM > 0 && (
+              <StatRow
+                label={cm.circumference}
+                value={formatNumber(result.circumferenceM)}
+                unit="m"
+              />
             )}
             <StatRow
               label={cm.length}
@@ -288,7 +276,7 @@ export function FabricWeightCalculator({ t, onSave }: Props) {
               unit="m"
             />
             <StatRow
-              label={cm.width}
+              label={shape === "tubular" ? cm.tubeDiameter : cm.width}
               value={formatNumber(result.widthM)}
               unit="m"
             />
@@ -316,14 +304,14 @@ export function FabricWeightCalculator({ t, onSave }: Props) {
             ariaLabel={cm.length}
           />
         </Field>
-        <Field label={cm.width}>
+        <Field label={shape === "tubular" ? cm.tubeDiameter : cm.width}>
           <NumberWithUnit
             value={width}
             onValueChange={setWidth}
             unit={widthUnit}
             onUnitChange={(u) => setWidthUnit(u as LengthUnit)}
             units={LENGTH_UNITS}
-            ariaLabel={cm.width}
+            ariaLabel={shape === "tubular" ? cm.tubeDiameter : cm.width}
           />
         </Field>
       </div>

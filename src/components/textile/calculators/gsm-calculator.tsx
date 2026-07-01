@@ -142,15 +142,12 @@ export function GsmCalculator({ t, onSave }: Props) {
       detail: {
         [c.resultGsm]: `${formatNumber(result.gsm)} g/m²`,
         [c.areaLabel]: `${formatNumber(result.areaM2)} m²`,
-        ...(result.layers > 1
-          ? {
-              [cm.layers]: formatNumber(result.layers),
-              [cm.weighedArea]: `${formatNumber(result.totalAreaM2)} m²`,
-            }
+        ...(shape === "tubular"
+          ? { [cm.circumference]: `${formatNumber(result.circumferenceM)} m` }
           : {}),
         [cm.weight]: `${formatNumber(result.weightGrams)} g`,
         [cm.length]: `${formatNumber(result.lengthM)} m`,
-        [cm.width]: `${formatNumber(result.widthM)} m`,
+        [shape === "tubular" ? cm.tubeDiameter : cm.width]: `${formatNumber(result.widthM)} m`,
         [c.fabricShape]:
           shape === "rectangular" ? c.rectangular : c.tubular,
         ...(fabricType ? { [c.fabricType]: fabricLabel } : {}),
@@ -158,7 +155,7 @@ export function GsmCalculator({ t, onSave }: Props) {
       inputs: {
         [c.fabricWeight]: `${weight} ${weightUnit}`,
         [c.fabricLength]: `${length} ${lengthUnit}`,
-        [c.fabricWidth]: `${width} ${widthUnit}`,
+        [shape === "tubular" ? cm.tubeDiameter : c.fabricWidth]: `${width} ${widthUnit}`,
         [c.fabricShape]:
           shape === "rectangular" ? c.rectangular : c.tubular,
         ...(fabricType ? { [c.fabricType]: fabricLabel } : {}),
@@ -181,7 +178,7 @@ export function GsmCalculator({ t, onSave }: Props) {
       inputs: [
         { label: c.fabricWeight, value: `${weight} ${weightUnit}` },
         { label: c.fabricLength, value: `${length} ${lengthUnit}` },
-        { label: c.fabricWidth, value: `${width} ${widthUnit}` },
+        { label: shape === "tubular" ? cm.tubeDiameter : c.fabricWidth, value: `${width} ${widthUnit}` },
         {
           label: c.fabricShape,
           value: shape === "rectangular" ? c.rectangular : c.tubular,
@@ -191,15 +188,12 @@ export function GsmCalculator({ t, onSave }: Props) {
       results: [
         { label: c.resultGsm, value: formatNumber(result.gsm), unit: "g/m²" },
         { label: c.areaLabel, value: formatNumber(result.areaM2), unit: "m²" },
-        ...(result.layers > 1
-          ? [
-              { label: cm.layers, value: formatNumber(result.layers), unit: "" },
-              { label: cm.weighedArea, value: formatNumber(result.totalAreaM2), unit: "m²" },
-            ]
+        ...(shape === "tubular"
+          ? [{ label: cm.circumference, value: formatNumber(result.circumferenceM), unit: "m" }]
           : []),
         { label: cm.weight, value: formatNumber(result.weightGrams), unit: "g" },
         { label: cm.length, value: formatNumber(result.lengthM), unit: "m" },
-        { label: cm.width, value: formatNumber(result.widthM), unit: "m" },
+        { label: shape === "tubular" ? cm.tubeDiameter : cm.width, value: formatNumber(result.widthM), unit: "m" },
       ],
       formula: c.formulaText,
       advisories: advisories.map((a) => ({ title: a.title, message: a.message })),
@@ -276,18 +270,12 @@ export function GsmCalculator({ t, onSave }: Props) {
               value={formatNumber(result.areaM2)}
               unit="m²"
             />
-            {result.layers > 1 && (
-              <>
-                <StatRow
-                  label={cm.layers}
-                  value={formatNumber(result.layers)}
-                />
-                <StatRow
-                  label={cm.weighedArea}
-                  value={formatNumber(result.totalAreaM2)}
-                  unit="m²"
-                />
-              </>
+            {shape === "tubular" && result.circumferenceM > 0 && (
+              <StatRow
+                label={cm.circumference}
+                value={formatNumber(result.circumferenceM)}
+                unit="m"
+              />
             )}
             <StatRow
               label={cm.weight}
@@ -300,7 +288,7 @@ export function GsmCalculator({ t, onSave }: Props) {
               unit="m"
             />
             <StatRow
-              label={cm.width}
+              label={shape === "tubular" ? cm.tubeDiameter : cm.width}
               value={formatNumber(result.widthM)}
               unit="m"
             />
@@ -330,14 +318,14 @@ export function GsmCalculator({ t, onSave }: Props) {
             ariaLabel={c.fabricLength}
           />
         </Field>
-        <Field label={c.fabricWidth}>
+        <Field label={shape === "tubular" ? cm.tubeDiameter : c.fabricWidth}>
           <NumberWithUnit
             value={width}
             onValueChange={setWidth}
             unit={widthUnit}
             onUnitChange={(u) => setWidthUnit(u as LengthUnit)}
             units={LENGTH_UNITS}
-            ariaLabel={c.fabricWidth}
+            ariaLabel={shape === "tubular" ? cm.tubeDiameter : c.fabricWidth}
           />
         </Field>
       </div>

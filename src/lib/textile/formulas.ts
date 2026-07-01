@@ -100,19 +100,18 @@ export function formatNumber(value: number, decimals = 2): string {
  *  GSM (ISO 3801) = Fabric Weight (g) / Fabric Area (m²)
  *
  *  Fabric shape:
- *   - Rectangular (open width): the sample is a single flat layer, so the
- *     weighed surface area = length × width. GSM = weight / (length × width).
- *   - Tubular (flat-folded): the user enters the FLAT width (folded width).
- *     A tubular sample is physically a tube — when you cut a piece and weigh
- *     it, you are weighing TWO layers of fabric (front + back of the tube).
- *     The true fabric surface area being weighed is therefore
- *     length × (2 × flatWidth). To obtain the correct GSM (mass per unit
- *     area of the actual fabric), divide the weighed mass by the doubled
- *     area:
- *         GSM = weight / (length × 2 × flatWidth)
- *     This is the standard RMG / textile-mill convention for tubular knits
- *     (e.g. single-jersey body fabric). Using only the flat area would
- *     double-count the GSM — a common regression.
+ *   - Rectangular (open width): a flat single-layer sample.
+ *     Area = length × width.  GSM = weight / (length × width).
+ *
+ *   - Tubular (circular knit): the user enters the tube DIAMETER.
+ *     A tubular sample is physically a cylinder whose surface area is
+ *     π × diameter × length.  The user weighs that cylindrical piece,
+ *     so:
+ *         GSM = weight / (π × diameter × length)
+ *     This is the standard RMG / textile-mill convention for body fabrics
+ *     knit in tube form (e.g. single-jersey).  Using a flat "width"
+ *     instead of the cylinder diameter underestimates the area and
+ *     overestimates the GSM — a common regression.
  */
 export type FabricShape = "rectangular" | "tubular";
 
@@ -121,6 +120,7 @@ export interface GsmInput {
   weightUnit: WeightUnit;
   length: number;
   lengthUnit: LengthUnit;
+  /** For rectangular: fabric width. For tubular: tube diameter. */
   width: number;
   widthUnit: LengthUnit;
   shape: FabricShape;
@@ -128,14 +128,13 @@ export interface GsmInput {
 
 export interface GsmResult {
   gsm: number;
-  /** Flat (single-layer) area = length × width. Kept for display. */
+  /** Fabric surface area used for the GSM calculation (m²). */
   areaM2: number;
-  /** Actual weighed surface area = areaM2 × layers (2 for tubular). */
-  totalAreaM2: number;
-  /** Layer count: 1 for rectangular (open width), 2 for tubular. */
-  layers: number;
+  /** Circumference of the tube (m) — only meaningful for tubular. */
+  circumferenceM: number;
   weightGrams: number;
   lengthM: number;
+  /** Width in metres (rectangular) or diameter in metres (tubular). */
   widthM: number;
   shape: FabricShape;
 }
@@ -144,18 +143,23 @@ export function calculateGsm(input: GsmInput): GsmResult {
   const weightGrams = toGrams(input.weight, input.weightUnit);
   const lengthM = toMeters(input.length, input.lengthUnit);
   const widthM = toMeters(input.width, input.widthUnit);
-  // Flat (single-layer) area — the user-facing "fabric area" of the sample.
-  const areaM2 = lengthM * widthM;
-  // Tubular samples are weighed as 2 layers (front + back of the tube), so
-  // the true surface area being weighed is twice the flat area.
-  const layers = input.shape === "tubular" ? 2 : 1;
-  const totalAreaM2 = areaM2 * layers;
-  const gsm = totalAreaM2 > 0 ? weightGrams / totalAreaM2 : 0;
+
+  let areaM2: number;
+  let circumferenceM = 0;
+  if (input.shape === "tubular") {
+    // Cylindrical surface area: the tube is slit open conceptually, giving
+    // a flat sheet of width = circumference = π × diameter.
+    circumferenceM = Math.PI * widthM;
+    areaM2 = circumferenceM * lengthM;
+  } else {
+    areaM2 = lengthM * widthM;
+  }
+
+  const gsm = areaM2 > 0 ? weightGrams / areaM2 : 0;
   return {
     gsm,
     areaM2,
-    totalAreaM2,
-    layers,
+    circumferenceM,
     weightGrams,
     lengthM,
     widthM,
@@ -171,16 +175,17 @@ export function calculateGsm(input: GsmInput): GsmResult {
  *  compute the total fabric weight.
  *
  *    Rectangular: totalGrams = gsm × length × width
- *    Tubular:     totalGrams = gsm × length × (2 × flatWidth)
+ *    Tubular:     totalGrams = gsm × π × diameter × length
  *
- *  The GSM already represents mass per unit area of the actual fabric, so a
- *  tubular piece has 2 layers of that fabric and therefore twice the flat
- *  surface area — matching the GSM calculator's convention.
+ *  The GSM already represents mass per unit area of the actual fabric, so
+ *  for a tubular piece we multiply the GSM by the full cylinder surface
+ *  area — matching the GSM calculator's convention.
  */
 export interface FabricWeightInput {
   gsm: number;
   length: number;
   lengthUnit: LengthUnit;
+  /** For rectangular: fabric width. For tubular: tube diameter. */
   width: number;
   widthUnit: LengthUnit;
   outputUnit: WeightUnit;
@@ -190,25 +195,29 @@ export interface FabricWeightInput {
 export interface FabricWeightResult {
   totalWeight: number;
   totalGrams: number;
-  /** Flat (single-layer) area = length × width. Kept for display. */
+  /** Fabric surface area used for the weight calc (m²). */
   areaM2: number;
-  /** Actual fabric surface area = areaM2 × layers (2 for tubular). */
-  totalAreaM2: number;
-  /** Layer count: 1 for rectangular (open width), 2 for tubular. */
-  layers: number;
+  /** Circumference of the tube (m) — only meaningful for tubular. */
+  circumferenceM: number;
   lengthM: number;
+  /** Width in metres (rectangular) or diameter in metres (tubular). */
   widthM: number;
 }
 
 export function calculateFabricWeight(input: FabricWeightInput): FabricWeightResult {
   const lengthM = toMeters(input.length, input.lengthUnit);
   const widthM = toMeters(input.width, input.widthUnit);
-  const areaM2 = lengthM * widthM;
-  const layers = input.shape === "tubular" ? 2 : 1;
-  const totalAreaM2 = areaM2 * layers;
-  const totalGrams = input.gsm * totalAreaM2;
+  let areaM2: number;
+  let circumferenceM = 0;
+  if (input.shape === "tubular") {
+    circumferenceM = Math.PI * widthM;
+    areaM2 = circumferenceM * lengthM;
+  } else {
+    areaM2 = lengthM * widthM;
+  }
+  const totalGrams = input.gsm * areaM2;
   const totalWeight = fromGrams(totalGrams, input.outputUnit);
-  return { totalWeight, totalGrams, areaM2, totalAreaM2, layers, lengthM, widthM };
+  return { totalWeight, totalGrams, areaM2, circumferenceM, lengthM, widthM };
 }
 
 /* ------------------------------------------------------------------ */

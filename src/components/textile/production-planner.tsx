@@ -424,8 +424,8 @@ export function ProductionPlanner({ t }: Props) {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {result.sizeBreakdown.map((s) => (
-              <TableRow key={s.size}>
+            {result.sizeBreakdown.map((s, idx) => (
+              <TableRow key={`${s.size}-${idx}`}>
                 <TableCell className="font-semibold">{s.size}</TableCell>
                 <TableCell className="font-mono tabular-nums">
                   {formatNumber(s.ratio, 0)}
